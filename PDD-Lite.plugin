@@ -1,0 +1,20 @@
+#!name = PDD 轻量版
+#!desc = 优先网络兼容性，仅保留基础广告与首页净化
+#!author = Hey-sayiwanna（原作者）
+#!tag = 去广告
+[Rule]
+DOMAIN,th.pinduoduo.com,REJECT
+DOMAIN,th-a.pinduoduo.com,REJECT
+DOMAIN,th-b.pinduoduo.com,REJECT
+DOMAIN,th.yangkeduo.com,REJECT
+DOMAIN,ta.pinduoduo.com,REJECT
+DOMAIN,ta-a.pinduoduo.com,REJECT
+DOMAIN,ta.yangkeduo.com,REJECT
+[Rewrite]
+^https?:\/\/(?:api\.(?:pinduoduo|yangkeduo)\.com|(?:mobile\.yangkeduo\.com|m\.pinduoduo\.net)\/proxy\/api)\/api\/cappuccino\/splash(?:\?|$) reject-dict
+^https?:\/\/m\.pinduoduo\.net\/(?:vlayer_tab_popup\.html|mhu_lucky_prefetch\.json) reject-dict
+[Script]
+http-request ^https?:\/\/(?:api\.(?:pinduoduo|yangkeduo)\.com|(?:mobile\.yangkeduo\.com|m\.pinduoduo\.net)\/proxy\/api)\/api\/(?:growth\/nagato\/app\/index\/gather(?:\?|$)|(?:aquarius|flow)\/hungary\/(?:window\/)?global\/) script-path=https://raw.githubusercontent.com/Hey-sayiwanna/Surge-Modules/main/PDD/PDDPure.v13.js, requires-body=false, timeout=8, tag=拼多多弹窗
+http-response ^https?:\/\/(?:api\.(?:pinduoduo|yangkeduo)\.com|(?:mobile\.yangkeduo\.com|m\.pinduoduo\.net)\/proxy\/api)\/api\/(?:alexa\/homepage\/hub(?:\/[a-z0-9_]+)?|philo\/personal\/hub(?:\/[a-z0-9_]+)?)(?:\?|$) script-path=https://raw.githubusercontent.com/Hey-sayiwanna/Surge-Modules/main/PDD/PDDPure.v13.js, requires-body=true, timeout=10, tag=拼多多首页净化
+[Mitm]
+hostname = api.pinduoduo.com, api.yangkeduo.com, mobile.yangkeduo.com, m.pinduoduo.net
