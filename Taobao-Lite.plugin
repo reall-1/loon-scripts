@@ -1,0 +1,18 @@
+#!name = Taobao 轻量版
+#!desc = 优先网络兼容性，仅保留基础广告与首页净化
+#!author = 杏九（原作者）
+#!tag = 去广告
+[Rule]
+DOMAIN,adashx.m.taobao.com,REJECT
+DOMAIN,h-adashx.ut.taobao.com,REJECT
+DOMAIN,adashbc.ut.taobao.com,REJECT
+DOMAIN,adashxgc.ut.taobao.com,REJECT
+[Rewrite]
+^https?:\/\/poplayer\.template\.alibaba\.com\/ reject-dict
+^https?:\/\/(?:acs|guide-acs|trade-acs)\.m\.taobao\.com(?:\.gds\.alibabadns\.com)?\/gw\/mtop\.taobao\.(?:wireless\.home\.splash\.awesome\.get|auge\.delivery\.private\.popup\.control|social\.pop\.get)\/ reject-dict
+^https?:\/\/(?:acs|guide-acs|trade-acs)\.m\.taobao\.com(?:\.gds\.alibabadns\.com)?\/gw\/mtop\.taobao\.wireless\.home\. header-replace Accept-Encoding gzip
+^https?:\/\/(?:acs|guide-acs|trade-acs)\.m\.taobao\.com(?:\.gds\.alibabadns\.com)?\/gw\/mtop\.taobao\.wireless\.home\. header-del available-dictionary Available-Dictionary x-zstd X-Zstd
+[Script]
+http-response ^https?:\/\/(?:acs|guide-acs|trade-acs)\.m\.taobao\.com(?:\.gds\.alibabadns\.com)?\/gw\/mtop\.taobao\.wireless\.home\.(?:newface\.(?:awesome|stream)\.(?:get|newget)|awesome\.(?:get|recommend|homepage\.recommend|update)|refresh)\/ script-path=https://raw.githubusercontent.com/xingjiu29/Taobao/refs/heads/main/Taobao.js, requires-body=true, timeout=10, argument=[true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true], tag=淘宝首页净化
+[Mitm]
+hostname = acs.m.taobao.com, guide-acs.m.taobao.com, trade-acs.m.taobao.com, acs.m.taobao.com.gds.alibabadns.com, guide-acs.m.taobao.com.gds.alibabadns.com, trade-acs.m.taobao.com.gds.alibabadns.com, poplayer.template.alibaba.com
