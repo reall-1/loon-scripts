@@ -1,0 +1,12 @@
+#!name=携程旅行去开屏广告
+#!desc=适用于携程旅行 V8.98.4，需开启重写和 MitM。
+#!version=1.0.0
+
+[Rule]
+DOMAIN,ma-adx.ctrip.com,REJECT
+
+[Rewrite]
+^https?:\/\/m\.ctrip\.com\/restapi\/soa2\/13916\/json\/tripAds reject-dict
+
+[MitM]
+hostname = m.ctrip.com
