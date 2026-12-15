@@ -1,7 +1,11 @@
 #!name=Siri ChatGPT 分流测试
-#!desc=按 GestaltX #3 评论配置。请选择代理策略组。涉及 iCloud、定位和商店，测试后可停用。
+#!desc=含 Apple 智能中继分流。请选择代理策略组。涉及 iCloud、定位和商店，测试后可停用。
 
 [Rule]
+DOMAIN,apple-relay.apple.com,PROXY
+DOMAIN,apple-relay.cloudflare.com,PROXY
+DOMAIN,apple-relay.fastly-edge.com,PROXY
+DOMAIN,mask-api.icloud.com,PROXY
 DOMAIN-SUFFIX,itunes.apple.com,PROXY
 DOMAIN-SUFFIX,smp-device-content.apple.com,PROXY
 DOMAIN-SUFFIX,xp.apple.com,PROXY
