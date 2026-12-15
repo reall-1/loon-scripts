@@ -1,24 +1,33 @@
 #!name=Siri ChatGPT 分流测试
-#!desc=含 Apple 智能中继分流。请选择代理策略组。涉及 iCloud、定位和商店，测试后可停用。
-
+#!desc=GPT 精简版 2.0。请选择代理策略组。请勿与旧版或 AppleFlow 同时启用。
+# 参考 https://github.com/Kianuni/AppleFlow 和 GestaltX issue 3
 [Rule]
-DOMAIN,apple-relay.apple.com,PROXY
-DOMAIN,apple-relay.cloudflare.com,PROXY
-DOMAIN,apple-relay.fastly-edge.com,PROXY
-DOMAIN,mask-api.icloud.com,PROXY
-DOMAIN-SUFFIX,itunes.apple.com,PROXY
-DOMAIN-SUFFIX,smp-device-content.apple.com,PROXY
-DOMAIN-SUFFIX,xp.apple.com,PROXY
-DOMAIN-SUFFIX,mesu.apple.com,PROXY
-DOMAIN,guzzoni.apple.com,PROXY
-DOMAIN-SUFFIX,smoot.apple.com,PROXY
-DOMAIN-SUFFIX,chatgpt.com,PROXY
-DOMAIN-SUFFIX,openai.com,PROXY
-DOMAIN,gateway.icloud.com,PROXY
-DOMAIN,gs-loc-cn.apple.com,PROXY
+# 中文 Siri
+DOMAIN-SUFFIX,guzzoni.apple.com,DIRECT
+DOMAIN-SUFFIX,siri.apple.com,DIRECT
+DOMAIN,dejavu.apple.com,DIRECT
+DOMAIN,sequoia.apple.com,DIRECT
+DOMAIN-SUFFIX,smoot.apple.com,DIRECT
+
+# Apple 智能与中继
 DOMAIN,gspe1-ssl.ls.apple.com,PROXY
-DOMAIN,p150-acsegateway.icloud.com,PROXY
-DOMAIN,setup.icloud.com,PROXY
-DOMAIN,bag.itunes.apple.com,PROXY
-DOMAIN-KEYWORD,siri,PROXY
-DOMAIN-SUFFIX,icloud-content.com,PROXY
+DOMAIN,api-siri-prod.apple.com,PROXY
+DOMAIN,mask-api.icloud.com,PROXY
+DOMAIN-SUFFIX,apple-relay.apple.com,PROXY
+DOMAIN-SUFFIX,apple-relay.cloudflare.com,PROXY
+DOMAIN-SUFFIX,apple-relay.fastly-edge.com,PROXY
+DOMAIN-SUFFIX,apple-relay.akamaized.net,PROXY
+DOMAIN-SUFFIX,cp4.cloudflare.com,PROXY
+
+# ChatGPT 登录、内容与语音
+DOMAIN-SUFFIX,openai.com,PROXY
+DOMAIN-SUFFIX,chatgpt.com,PROXY
+DOMAIN-SUFFIX,chat.com,PROXY
+DOMAIN-SUFFIX,oaistatic.com,PROXY
+DOMAIN-SUFFIX,oaiusercontent.com,PROXY
+DOMAIN-SUFFIX,oaistatsig.com,PROXY
+DOMAIN-SUFFIX,openai.com.cdn.cloudflare.net,PROXY
+DOMAIN,openai-api.arkoselabs.com,PROXY
+DOMAIN-SUFFIX,chatgpt.livekit.cloud,PROXY
+DOMAIN-SUFFIX,host.livekit.cloud,PROXY
+DOMAIN-SUFFIX,turn.livekit.cloud,PROXY
