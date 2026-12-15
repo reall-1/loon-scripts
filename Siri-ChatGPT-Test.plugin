@@ -1,0 +1,20 @@
+#!name=Siri ChatGPT 分流测试
+#!desc=按 GestaltX #3 评论配置。请选择代理策略组。涉及 iCloud、定位和商店，测试后可停用。
+
+[Rule]
+DOMAIN-SUFFIX,itunes.apple.com,PROXY
+DOMAIN-SUFFIX,smp-device-content.apple.com,PROXY
+DOMAIN-SUFFIX,xp.apple.com,PROXY
+DOMAIN-SUFFIX,mesu.apple.com,PROXY
+DOMAIN,guzzoni.apple.com,PROXY
+DOMAIN-SUFFIX,smoot.apple.com,PROXY
+DOMAIN-SUFFIX,chatgpt.com,PROXY
+DOMAIN-SUFFIX,openai.com,PROXY
+DOMAIN,gateway.icloud.com,PROXY
+DOMAIN,gs-loc-cn.apple.com,PROXY
+DOMAIN,gspe1-ssl.ls.apple.com,PROXY
+DOMAIN,p150-acsegateway.icloud.com,PROXY
+DOMAIN,setup.icloud.com,PROXY
+DOMAIN,bag.itunes.apple.com,PROXY
+DOMAIN-KEYWORD,siri,PROXY
+DOMAIN-SUFFIX,icloud-content.com,PROXY
