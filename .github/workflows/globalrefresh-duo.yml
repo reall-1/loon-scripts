@@ -1,0 +1,58 @@
+name: GlobalRefresh Duo unsigned
+on:
+  push:
+    branches: [build/globalrefresh-duo-112]
+    paths: ['.github/workflows/globalrefresh-duo.yml']
+permissions: {}
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 20
+    steps:
+      - name: Build pinned upstream with iOS 27.1 or later
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$(pwd)"
+          tmp="$(mktemp -d)"
+          cd "$tmp"
+          git clone --depth 1 --branch v1.1.2 https://github.com/Yoroin/GlobalRefresh-PiP.git upstream
+          cd upstream
+          test "$(git rev-parse HEAD)" = 7e8f8d6eda86794ee9daebed171d3ca53530e893
+          git grep -nE 'import StoreKit|SKPayment|\.purchase\(' -- '*.swift' || true
+          cp NOTICE "$root/NOTICE"
+          cd pip_swift
+          sdk_ok() { xcrun --sdk iphoneos --show-sdk-version | awk -F. '{ exit !($1>27 || ($1==27 && $2>=1)) }'; }
+          if ! sdk_ok; then
+            for dir in /Applications/Xcode*.app/Contents/Developer; do
+              export DEVELOPER_DIR="$dir"
+              if sdk_ok; then break; fi
+            done
+          fi
+          sdk_ok || { echo "iOS SDK 27.1+ required"; exit 1; }
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          diff Podfile.lock Pods/Manifest.lock
+          xcodebuild -workspace pip_swift.xcworkspace -scheme pip_swift -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$tmp/out" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO ENABLE_USER_SCRIPT_SANDBOXING=NO IPHONEOS_DEPLOYMENT_TARGET=15.0 -quiet build
+          cd "$tmp"
+          mkdir Payload
+          ditto out/Build/Products/Release-iphoneos/pip_swift.app Payload/pip_swift.app
+          app=Payload/pip_swift.app
+          plutil -lint "$app/Info.plist"
+          exe="$(plutil -extract CFBundleExecutable raw "$app/Info.plist")"
+          xcrun vtool -show-build "$app/$exe"
+          test -f "$app/Frameworks/SnapKit.framework/SnapKit"
+          cp "$root/NOTICE" "$app/GlobalRefresh-NOTICE.txt"
+          zip -qry "$root/GlobalRefresh-1.1.2-Duo-unsigned.ipa" Payload
+          cd "$root"
+          unzip -tq GlobalRefresh-1.1.2-Duo-unsigned.ipa
+          shasum -a 256 GlobalRefresh-1.1.2-Duo-unsigned.ipa | tee SHA256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GlobalRefresh-Duo
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            GlobalRefresh-1.1.2-Duo-unsigned.ipa
+            NOTICE
+            SHA256.txt
