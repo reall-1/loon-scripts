@@ -1,11 +1,11 @@
-#!name=虎扑去广告 · 开屏优化
-#!desc=独立使用，关闭旧虎扑规则。开屏及批量广告返回空列表，过滤赛事横幅。
+#!name=虎扑去广告 · 开屏诊断 v1.1
+#!desc=Loon 3.5.1 (978)+，响应头 X-Hupu-Test 标识命中。开屏及批量广告返回空列表，过滤赛事横幅。
 # References: ihxperfect/loon-plugin/startingad.plugin, lodepuly/HUPU_remove_ads, t.me/s/aa28413761?after=2263
 [Rule]
 DOMAIN,goblin.hupu.com,DIRECT
 
 [Rewrite]
-response if ${url} ~= /^https?:\/\/goblin\.hupu\.com\/(?:[^\/?]+\/)*interfaceAd\/getOther(?:\/|\?|$)/ then response.body.mock("json", `{"ad_code":-41,"show_type":0,"ads":[]}`, 200)
+response if ${url} ~= /^https?:\/\/goblin\.hupu\.com\/(?:[^\/?]+\/)*interfaceAd\/getOther(?:\/|\?|$)/ then response.body.mock("json", `{"ad_code":-41,"show_type":0,"ads":[]}`, 200) | response.header.set("X-Hupu-Test", "local-v11") | response.header.set("Cache-Control", "no-store")
 response if ${url} ~= /^https?:\/\/games\.mobileapi\.hupu\.com\/\d+\/[\d.]+\/bplapi\/banner\/getLocationBanners(?:\/|\?|$)/ then response.body.mock("json", `{}`, 200)
 
 [Mitm]
