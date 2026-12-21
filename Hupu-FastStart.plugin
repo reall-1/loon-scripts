@@ -1,4 +1,4 @@
-#!name=虎扑去广告 · 站内增强 v1.2
+#!name=虎扑去广告 · 我的页精简 v1.3
 #!desc=保留 v1.1 开屏处理，过滤轮播、社区、热门、我的及搜索列表中的广告标记。请勿叠加旧版虎扑插件。
 # References: ihxperfect/loon-plugin/startingad.plugin, lodepuly/HUPU_remove_ads, t.me/s/aa28413761?after=2263
 [Rule]
@@ -10,7 +10,8 @@ response if ${url} ~= /^https?:\/\/games\.mobileapi\.hupu\.com\/\d+\/[\d.]+\/bpl
 response if ${url} ~= /^https?:\/\/fairy\.mobileapi\.hupu\.com\/gallery\/getmod2(?:\/|\?|$)/ then response.body.mock("json", `{}`, 200)
 
 [Script]
-response if ${url} ~= /^https?:\/\/(?:games|bbs|fairy)\.mobileapi\.hupu\.com\/(?:\d+\/[\d.]+\/)?(?:mang\/preview\/banners|bbsallapi\/lego\/data|buffer\/hotList|bplapi\/user\/v1\/more|search\/v2\/(?:hintkeylist|hotkeylist)|bbsallapi\/tag\/v1\/heatTag)(?:\/|\?|$)/ && ${response.status} == 200 then script("https://raw.githubusercontent.com/reall-1/loon-scripts/main/Hupu-InApp-v12.js") with tag="虎扑站内广告过滤", requires_body=true, timeout=3
+response if ${url} ~= /^https?:\/\/(?:games|bbs|fairy)\.mobileapi\.hupu\.com\/(?:\d+\/[\d.]+\/)?bplapi\/user\/(?:v\d+\/)?more(?:\/|\?|$)/ && ${response.status} == 200 then script("https://raw.githubusercontent.com/reall-1/loon-scripts/main/Hupu-Menu-v13.js") with tag="虎扑我的 v1.3", requires_body=true, timeout=3
+response if ${url} ~= /^https?:\/\/(?:games|bbs|fairy)\.mobileapi\.hupu\.com\/(?:\d+\/[\d.]+\/)?(?:mang\/preview\/banners|bbsallapi\/lego\/data|buffer\/hotList|search\/v2\/(?:hintkeylist|hotkeylist)|bbsallapi\/tag\/v1\/heatTag)(?:\/|\?|$)/ && ${response.status} == 200 then script("https://raw.githubusercontent.com/reall-1/loon-scripts/main/Hupu-InApp-v12.js") with tag="虎扑站内广告过滤", requires_body=true, timeout=3
 
 [Mitm]
 hostname = goblin.hupu.com, games.mobileapi.hupu.com, bbs.mobileapi.hupu.com, fairy.mobileapi.hupu.com
