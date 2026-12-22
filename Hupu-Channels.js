@@ -1,28 +1,21 @@
-// Only filter a channel array containing the three known fixed titles.
 (function(){
- let out={}
- try{
+ let out={}, state, route='', namesFound=[], parsed=false
+ const key='hp24.summary', now=Date.now()
+ function scan(){
   const s=$response.body
-  if(typeof s!=='string'||s.length>2000000)return $done({})
-  const route=$request.url.split('?')[0].split('/').slice(3).filter(x=>/^[a-zA-Z_]{1,32}$/.test(x)).slice(-4).join('/')
-  function note(id,msg){
-   try{
-    const k='hp23.'+id
-    if($persistentStore.read(k))return
-    $notification.post('虎扑频道 v2.3',msg,id==='start'?'请打开全部频道，再返回首页':route)
-    $persistentStore.write('1',k)
-   }catch(e){}
-  }
-  const key='hp23.begin', now=Date.now(), start=Number($persistentStore.read(key))||now
-  if(start===now)$persistentStore.write(String(now),key)
-  note('start','已收到虎扑响应')
+  route=$request.url.split('?')[0].split('/').slice(3).filter(x=>/^[a-zA-Z_]{1,32}$/.test(x)).slice(-3).join('/')||'unknown'
   const standard=/channel|tab|nav|config/i.test(route)
-  if(now-start>600000&&!standard&&!$persistentStore.read('hp23.ok.'+route))return $done({})
-  if(!/热榜|视频|推荐|\\u(?:70ed|89c6|63a8)/i.test(s))return $done({})
+  const prev=JSON.parse($persistentStore.read(key)||'null')||{start:now,n:0,json:0,hits:0,best:[],sent:0}
+  if(now-prev.start<=600000)state=prev
+  if(!state&&!standard&&!(prev.hitsRoutes||[]).includes(route))return
+  if(typeof s!=='string'||s.length>2000000)return
   const data=JSON.parse(s)
-  const decoded=JSON.stringify(data)
-  if(!decoded.includes('视频')||!decoded.includes('推荐'))return $done({})
-  const likely=decoded.includes('热榜')||decoded.includes('英雄联盟')&&decoded.includes('NBA')
+  parsed=true
+  const labels=['热榜','视频','推荐','NBA','英雄联盟','国际足球','AI工坊','播客']
+  const found=new Set()
+  JSON.stringify(data,(k,v)=>{if(typeof v==='string'&&labels.includes(v))found.add(v);return v})
+  namesFound=Array.from(found)
+  if(!found.has('视频')||!found.has('推荐'))return
   const stack=[], edits=[], token=/"(?:\\.|[^"\\])*"|[[\]{},]/g
   let m
   while((m=token.exec(s))){
@@ -34,9 +27,10 @@
     if(!a||a.length<3||a.length>150)continue
     const raw=a.map((b,i)=>s.slice(b,a[i+1]?a[i+1]-1:pos))
     const rows=raw.map(t=>JSON.parse(t))
-    for(const key of ['name','title','channelName','tabName','channelTitle','tabTitle','displayName','channel_name','tab_name','label','text','display','showName','bizName','navName','columnName','tabText','channelTitleName','shortName','value','']){
+    for(const key of new Set(['',...rows.flatMap(r=>r&&typeof r==='object'?Object.keys(r).filter(k=>labels.includes(r[k])):[])])){
      const names=rows.map(r=>key?r&&r[key]:r)
      if(!names.includes('视频')||!names.includes('推荐'))continue
+     if(names.filter(n=>n==='视频'||n==='推荐').length!==2)continue
      if(!names.includes('热榜')&&!(standard&&names.includes('NBA')&&names.includes('英雄联盟')))continue
      const keep=raw.filter((_,i)=>names[i]!=='视频'&&names[i]!=='推荐')
      if(!edits.some(e=>e.start>=a[0]))edits.push({start:a[0],end:pos,value:keep.join(',')})
@@ -48,12 +42,33 @@
    let body=s
    for(const e of edits.reverse())body=body.slice(0,e.start)+e.value+body.slice(e.end)
    JSON.parse(body)
-   $persistentStore.write('1','hp23.ok.'+route)
    out.body=body
-   note('hit','已过滤视频和推荐')
   }
-  if(!edits.length&&likely)note('candidate','疑似频道数据，未修改')
-  console.log('[HP频道] 匹配列表数 '+edits.length)
- }catch(e){console.log('[HP频道] 跳过异常响应')}
+ }
+ try{scan()}catch(e){}
+ try{
+  if(state){
+   state.n++
+   if(parsed)state.json++
+   if(out.body){
+    state.hits++
+    state.hitsRoutes=Array.from(new Set([...(state.hitsRoutes||[]),route]))
+   }
+   if(namesFound.length>=2){
+    const score=namesFound.length+(out.body?20:0)+(namesFound.includes('热榜')?4:0)
+    if(!state.best.some(x=>x.route===route&&x.score>=score)){
+     state.best=state.best.filter(x=>x.route!==route).concat({route,score,namesFound}).sort((a,b)=>b.score-a.score).slice(0,2)
+    }
+   }
+   const title='已检查 '+state.n+' 条，JSON '+state.json+' 条，已过滤 '+state.hits+' 条'
+   const detail=state.best.map(x=>x.route+' '+x.namesFound.join('/')).join('\n')||'暂未发现同一响应中有多个频道名'
+   const level=state.hits?4:now-state.start>=30000?3:state.n>=20?2:1
+   const notify=level>state.sent
+   state.sent=level
+   $persistentStore.write(JSON.stringify(state),key)
+   console.log('[虎扑频道汇总] '+title+' '+detail)
+   if(notify)$notification.post('虎扑频道汇总 v2.4',title,detail)
+  }
+ }catch(e){console.log('[虎扑频道汇总] 统计失败')}
  $done(out)
 })();
