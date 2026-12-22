@@ -1,0 +1,17 @@
+#!name=虎扑纯净版 · 可选全局 SDK 拦截
+#!desc=对所有 App 生效，可能影响抖音等应用，出现异常请关闭。无需与虎扑主插件同时启用。
+# Source: LHC · https://raw.githubusercontent.com/Masamisuki/Tool/refs/heads/main/Sgmodule/虎扑去广告.sgmodule
+[Rule]
+# 拦截第三方广告与统计 SDK
+DOMAIN-SUFFIX,pangolin-sdk-toutiao1.com,REJECT
+DOMAIN-SUFFIX,pglstatp-toutiao.com,REJECT
+DOMAIN-SUFFIX,snssdk.com,REJECT
+DOMAIN,mon.zijieapi.com,REJECT
+DOMAIN,log.zijieapi.com,REJECT
+DOMAIN-SUFFIX,volceapplog.com,REJECT
+DOMAIN-SUFFIX,ctobsnssdk.com,REJECT
+DOMAIN,apmplus.volces.com,REJECT
+DOMAIN,sdk.e.qq.com,REJECT
+DOMAIN,sdkquic.e.qq.com,REJECT
+DOMAIN-SUFFIX,umeng.com,REJECT
+DOMAIN,lamps-api.hoorahgo.com,REJECT
