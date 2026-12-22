@@ -1,11 +1,32 @@
 (function(){
  let out={}, state, route='', namesFound=[], parsed=false
- const key='hp24.summary', now=Date.now()
+ const key='hp25.summary', now=Date.now()
+ function fresh(old){return {start:now,n:0,json:0,hits:0,best:[],sent:0,hitsRoutes:old&&old.hitsRoutes||[]}}
+ function read(){try{return JSON.parse($persistentStore.read(key)||'null')}catch(e){return null}}
+ function report(x){
+  return ['已检查 '+x.n+' 条，JSON '+x.json+' 条，已过滤 '+x.hits+' 条',x.best.map(b=>b.route+' '+b.namesFound.join('/')).join('\n')||'未发现同一响应中有多个频道名']
+ }
+ if(typeof $argument==='string'&&/^hp25=(reset|show)$/.test($argument)){
+  try{
+   const old=read()
+   if($argument==='hp25=reset'){
+    if($persistentStore.write(JSON.stringify(fresh(old)),key)===false)throw Error()
+    $notification.post('虎扑频道 v2.5','诊断已重启，持续10分钟','请打开虎扑，修改频道后运行「虎扑频道·查看结果」')
+   }else{
+    const info=old?report(old):['暂无记录','请先运行重启诊断']
+    console.log(info.join(' '))
+    $notification.post('虎扑频道 v2.5',info[0],info[1])
+   }
+  }catch(e){console.log('诊断操作失败')}
+  return $done()
+ }
  function scan(){
   const s=$response.body
   route=$request.url.split('?')[0].split('/').slice(3).filter(x=>/^[a-zA-Z_]{1,32}$/.test(x)).slice(-3).join('/')||'unknown'
   const standard=/channel|tab|nav|config/i.test(route)
-  const prev=JSON.parse($persistentStore.read(key)||'null')||{start:now,n:0,json:0,hits:0,best:[],sent:0}
+  const prev=read()||fresh()
+  if(now-prev.start<600000&&prev.last&&now-prev.last>=30000){prev.sent=0;prev.resume=now}
+  prev.last=now
   if(now-prev.start<=600000)state=prev
   if(!state&&!standard&&!(prev.hitsRoutes||[]).includes(route))return
   if(typeof s!=='string'||s.length>2000000)return
@@ -60,14 +81,13 @@
      state.best=state.best.filter(x=>x.route!==route).concat({route,score,namesFound}).sort((a,b)=>b.score-a.score).slice(0,2)
     }
    }
-   const title='已检查 '+state.n+' 条，JSON '+state.json+' 条，已过滤 '+state.hits+' 条'
-   const detail=state.best.map(x=>x.route+' '+x.namesFound.join('/')).join('\n')||'暂未发现同一响应中有多个频道名'
-   const level=state.hits?4:now-state.start>=30000?3:state.n>=20?2:1
+   const [title,detail]=report(state)
+   const level=state.hits?4:now-(state.resume||state.start)>=30000?3:state.n>=20?2:1
    const notify=level>state.sent
    state.sent=level
    $persistentStore.write(JSON.stringify(state),key)
    console.log('[虎扑频道汇总] '+title+' '+detail)
-   if(notify)$notification.post('虎扑频道汇总 v2.4',title,detail)
+   if(notify)$notification.post('虎扑频道汇总 v2.5',title,detail)
   }
  }catch(e){console.log('[虎扑频道汇总] 统计失败')}
  $done(out)
