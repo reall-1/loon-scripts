@@ -1,9 +1,22 @@
-#!name=虎扑去广告 · 纯净版 Loon 2026-12-22
-#!desc=单独启用，勿叠加虎扑整合版或可莉。保留原开屏响应，站内使用原生 jq。全局 SDK 过滤另选。
+#!name=虎扑去广告 · 纯净版 Loon v3.1
+#!desc=单独启用，勿叠加虎扑整合版或可莉。保留原开屏响应，站内使用原生 jq。含全局 SDK 拦截，可能影响其他应用。保留热榜。
 #!category=去广告
 # Source: LHC · https://raw.githubusercontent.com/Masamisuki/Tool/refs/heads/main/Sgmodule/虎扑去广告.sgmodule
 [Rule]
 DOMAIN,goblin.hupu.com,DIRECT
+# 拦截第三方广告与统计 SDK
+DOMAIN-SUFFIX,pangolin-sdk-toutiao1.com,REJECT
+DOMAIN-SUFFIX,pglstatp-toutiao.com,REJECT
+DOMAIN-SUFFIX,snssdk.com,REJECT
+DOMAIN,mon.zijieapi.com,REJECT
+DOMAIN,log.zijieapi.com,REJECT
+DOMAIN-SUFFIX,volceapplog.com,REJECT
+DOMAIN-SUFFIX,ctobsnssdk.com,REJECT
+DOMAIN,apmplus.volces.com,REJECT
+DOMAIN,sdk.e.qq.com,REJECT
+DOMAIN,sdkquic.e.qq.com,REJECT
+DOMAIN-SUFFIX,umeng.com,REJECT
+DOMAIN,lamps-api.hoorahgo.com,REJECT
 
 [Rewrite]
 response if ${url} ~= /^https?:\/\/goblin\.hupu\.com\/(?:[^\/?]+\/)*interfaceAd\/getOther(?:\/|\?|$)/ then response.body.mock("json", `{"ad_code":-41,"show_type":0,"ads":[]}`, 200) | response.header.set("X-Hupu-Test", "local-v11") | response.header.set("Cache-Control", "no-store")
@@ -16,7 +29,8 @@ response if ${url} ~= /^https?:\/\/bbs\.mobileapi\.hupu\.com\/(?:[^\/?]+\/)*bbsa
 response if ${url} ~= /^https?:\/\/games\.mobileapi\.hupu\.com\/(?:[^\/?]+\/)*bplcommentapi\/bpl\/user\/score\/userspace\/score\/v2\/detail(?:\/|\?|$)/ && ${response.status} == 200 then response.json.jq(`if (.data | type) == "object" then (del(.data.subscribeModuleList)) else . end`)
 response if ${url} ~= /^https?:\/\/games\.mobileapi\.hupu\.com\/(?:[^\/?]+\/)*basketballapi\/news\/(recommendNewsCommonList|newsCommonList)(?:\/|\?|$)/ && ${response.status} == 200 then response.json.jq(`if (.result.newsCommonItems | type) == "array" then (.result.newsCommonItems |= map(select((.data.newsDescribeInfo.describeInfo // "") != "AI工坊" and ((.data.linkUrl // "") | contains("activity-static.hupu.com/shaper") | not) and ((.data.newsContentLabel // "") | contains("drj_aigame_id") | not)))) else . end`)
 response if ${url} ~= /^https?:\/\/match-api\.hupu\.com\/(?:[^\/?]+\/)*matchallapi\/liveTabList(?:\/|\?|$)/ && ${response.status} == 200 then response.json.jq(`if (.result.categoryList | type) == "array" then (def promo: (. // "" | tostring | test("^(live_(lottery|insight|odds|game)$|live_custom_)")); .result |= (.categoryList |= map(select(.categoryId|promo|not)) | if (.defaultCategoryId|promo) then .defaultCategoryId=.categoryList[0].categoryId else . end)) else . end`)
-response if ${url} ~= /^https?:\/\/games\.mobileapi\.hupu\.com\/(?:[^\/?]+\/)*bplbffapi\/device\/v1\/nav\/content(?:\/|\?|$)/ && ${response.status} == 200 then response.json.jq(`if (.result.components | type) == "array" then (.result.components |= map(if .code == "match" and (.data.eventInfo | type == "array") then (.data.eventInfo |= map(select(((.jumpLink // "") | test("shaper|activity-static")) | not))) elif .code == "prominentSlot" and (.data.configs | type == "array") then (.data.configs |= (map(select(.title != "电竞工坊" and .title != "冠军经理" and .title != "足球游戏" and .title != "AI工坊" and .title != "NBA游戏")) | sort_by(if .title == "赛程" then 0 elif .title == "主队" then 1 elif .title == "数据" or .title == "积分榜" then 2 else 10 end))) else . end)) else . end`)
+response if ${url} ~= /^https?:\/\/games\.mobileapi\.hupu\.com\/(?:[^\/?]+\/)*bplbffapi\/device\/v1\/nav\/content(?:\/|\?|$)/ && ${response.status} == 200 then response.json.jq(`if (.result.components | type) == "array" then (.result.components |= map(if .code == "match" and (.data.eventInfo | type == "array") then (.data.eventInfo |= map(select(((.jumpLink // "") | test("shaper|activity-static")) | not))) elif .code == "prominentSlot" and (.data.configs | type == "array") then (.data.configs |= (map(select(.title != "电竞工坊" and .title != "冠军经理" and .title != "足球游戏" and .title != "AI工坊" and .title != "NBA游戏")) | sort_by(if .title == "赛程" then 0 elif .title == "主队" then 1 elif .title == "数据" or .title == "积分榜" then 2 else 10 end))) else . end)) else . end | def hpname: if type=="string" then . elif type=="object" then (.tabName // .channelName // .title // .name // .label // .text // .displayName // .tabTitle // .data.title? // .data.name? // .config.title? // "") else "" end; def hpclean: if type=="array" then (if any(.[]; hpname=="热榜") then map(select((hpname=="视频" or hpname=="综合" or hpname=="推荐")|not)) else . end | map(hpclean)) elif type=="object" then map_values(hpclean) else . end; hpclean`)
+response if ${url} ~= /^https?:\/\/games\.mobileapi\.hupu\.com\/(?:[^\/?]+\/)*bplapi\/device\/init(?:\/|\?|$)/ && ${response.status} == 200 then response.json.jq(`def hpname: if type=="string" then . elif type=="object" then (.tabName // .channelName // .title // .name // .label // .text // .displayName // .tabTitle // .data.title? // .data.name? // .config.title? // "") else "" end; def hpclean: if type=="array" then (if any(.[]; hpname=="热榜") then map(select((hpname=="视频" or hpname=="综合" or hpname=="推荐")|not)) else . end | map(hpclean)) elif type=="object" then map_values(hpclean) else . end; hpclean`)
 response if ${url} ~= /^https?:\/\/games\.mobileapi\.hupu\.com\/(?:[^\/?]+\/)*search\/v2\/hintkeylist(?:\/|\?|$)/ && ${response.status} == 200 then response.json.jq(`if (.result | type) == "object" then (.result.list=[] | .result.banner=null) else . end`)
 response if ${url} ~= /^https?:\/\/bbs\.mobileapi\.hupu\.com\/(?:[^\/?]+\/)*bbsrankapi\/bff\/v1\/rating\/list(?:\/|\?|$)/ && ${response.status} == 200 then response.json.jq(`if (.data | type) == "object" then (.data.ratingItems=[]) else . end`)
 
