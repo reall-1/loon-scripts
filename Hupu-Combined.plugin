@@ -1,5 +1,5 @@
-#!name=虎扑去广告 · 单插件整合 v2.2
-#!desc=尝试隐藏视频及推荐频道。开屏使用 v1.1 空广告响应，站内调用可莉远程脚本。勿叠加其他虎扑插件或补丁。
+#!name=虎扑去广告 · 单插件整合 v2.3
+#!desc=首次运行扩大检查范围10分钟，保留热榜。开屏使用 v1.1 空广告响应，站内调用可莉远程脚本。勿叠加其他虎扑插件或补丁。
 # References: ihxperfect/loon-plugin/startingad.plugin, lodepuly/HUPU_remove_ads, t.me/s/aa28413761?after=2263
 [Rule]
 DOMAIN,goblin.hupu.com,DIRECT
@@ -15,7 +15,7 @@ response if ${url} ~= /^https:\/\/bbs\.mobileapi\.hupu\.com\/(?:\d+\/[\d.]+\/)?b
 response if ${url} ~= /^https:\/\/games\.mobileapi\.hupu\.com\/(?:\d+\/[\d.]+\/)?buffer\/hotList(?:\/|\?|$)/ then script("https://kelee.one/Resource/JavaScript/HUPU/HUPU_remove_ads.js") with tag="虎扑热门", requires_body=true, timeout=5
 response if ${url} ~= /^https:\/\/games\.mobileapi\.hupu\.com\/\d\/\d\.\d\.\d+\/bplapi\/user\/v1\/more/i then script("https://kelee.one/Resource/JavaScript/HUPU/HUPU_remove_ads.js") with tag="移除虎扑广告", requires_body=true
 
-response if ${url} ~= /^https:\/\/(?:games|bbs|fairy)\.mobileapi\.hupu\.com\/[^?]*(?:channel|tablist|hometab|navigation|navlist|config|tab\/|\/tabs?\b)[^?]*(?:\?|$)/i then script("https://raw.githubusercontent.com/reall-1/loon-scripts/main/Hupu-Channels.js") with tag="虎扑频道", requires_body=true, timeout=5
+response if ${url} ~= /^https:\/\/(?:games|bbs|fairy)\.mobileapi\.hupu\.com\/(?![^?]*(?:getLocationBanners|gallery\/getmod2|mang\/preview\/banners|bbsallapi\/lego\/data|buffer\/hotList|bplapi\/user\/v1\/more))(?:[^?]+)/i then script("https://raw.githubusercontent.com/reall-1/loon-scripts/main/Hupu-Channels.js?v=23") with tag="虎扑频道诊断", requires_body=true, timeout=5
 
 [Mitm]
 hostname = goblin.hupu.com, games.mobileapi.hupu.com, bbs.mobileapi.hupu.com, fairy.mobileapi.hupu.com
