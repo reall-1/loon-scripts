@@ -1,5 +1,5 @@
-#!name=虎扑去广告 · 单插件整合 v2.6
-#!desc=可手动重启10分钟诊断和查看汇总，保留热榜。开屏使用 v1.1 空广告响应，站内调用可莉远程脚本。勿叠加其他虎扑插件或补丁。
+#!name=虎扑去广告 · 单插件整合 v2.1
+#!desc=开屏使用 v1.1 空广告响应，站内调用可莉远程脚本。勿叠加其他虎扑插件或补丁。
 # References: ihxperfect/loon-plugin/startingad.plugin, lodepuly/HUPU_remove_ads, t.me/s/aa28413761?after=2263
 [Rule]
 DOMAIN,goblin.hupu.com,DIRECT
@@ -10,14 +10,10 @@ response if ${url} ~= /^https?:\/\/games\.mobileapi\.hupu\.com\/\d+\/[\d.]+\/bpl
 response if ${url} ~= /^https?:\/\/fairy\.mobileapi\.hupu\.com\/gallery\/getmod2(?:\/|\?|$)/ then response.body.mock("json", `{}`, 200)
 
 [Script]
-generic then script("https://raw.githubusercontent.com/reall-1/loon-scripts/a5d1bafc7b9d3711a7a5aa6bd8afc6766c16717e/Hupu-Channels.js", "hp25=reset") with tag="虎扑频道·重启诊断", timeout=5
-generic then script("https://raw.githubusercontent.com/reall-1/loon-scripts/a5d1bafc7b9d3711a7a5aa6bd8afc6766c16717e/Hupu-Channels.js", "hp25=show") with tag="虎扑频道·查看结果", timeout=5
 response if ${url} ~= /^https:\/\/fairy\.mobileapi\.hupu\.com\/(?:\d+\/[\d.]+\/)?mang\/preview\/banners(?:\/|\?|$)/ then script("https://kelee.one/Resource/JavaScript/HUPU/HUPU_remove_ads.js") with tag="虎扑首页横幅", requires_body=true, timeout=5
 response if ${url} ~= /^https:\/\/bbs\.mobileapi\.hupu\.com\/(?:\d+\/[\d.]+\/)?bbsallapi\/lego\/data(?:\/|\?|$)/ then script("https://kelee.one/Resource/JavaScript/HUPU/HUPU_remove_ads.js") with tag="虎扑社区", requires_body=true, timeout=5
 response if ${url} ~= /^https:\/\/games\.mobileapi\.hupu\.com\/(?:\d+\/[\d.]+\/)?buffer\/hotList(?:\/|\?|$)/ then script("https://kelee.one/Resource/JavaScript/HUPU/HUPU_remove_ads.js") with tag="虎扑热门", requires_body=true, timeout=5
 response if ${url} ~= /^https:\/\/games\.mobileapi\.hupu\.com\/\d\/\d\.\d\.\d+\/bplapi\/user\/v1\/more/i then script("https://kelee.one/Resource/JavaScript/HUPU/HUPU_remove_ads.js") with tag="移除虎扑广告", requires_body=true
-
-response if ${url} ~= /^https:\/\/(?:games|bbs|fairy)\.mobileapi\.hupu\.com\/(?![^?]*(?:setAPNsToken|pushDataChannel|getLocationBanners|gallery\/getmod2|mang\/preview\/banners|bbsallapi\/lego\/data|buffer\/hotList|bplapi\/user\/v1\/more))(?:[^?]+)/i then script("https://raw.githubusercontent.com/reall-1/loon-scripts/a5d1bafc7b9d3711a7a5aa6bd8afc6766c16717e/Hupu-Channels.js") with tag="虎扑频道汇总 v2.6", requires_body=true, timeout=5
 
 [Mitm]
 hostname = goblin.hupu.com, games.mobileapi.hupu.com, bbs.mobileapi.hupu.com, fairy.mobileapi.hupu.com
