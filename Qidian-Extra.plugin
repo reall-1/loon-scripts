@@ -1,0 +1,6 @@
+#!name=起点读书 · 活动与推荐补充
+#!desc=配合 app2smile 使用，测试版 1.0，日志搜索 QD+
+[Script]
+http-response ^https:\/\/magev6\.if\.qidian\.com\/argus\/api\/v\d+\/(?:assembly\/toolbar|user\/getaccountpage|(?:bookstore|assembly)\/getHoverAdv)(?:\?|$) script-path=https://raw.githubusercontent.com/reall-1/loon-scripts/main/Qidian-Extra.js, requires-body=true, timeout=5, tag=起点补充
+[MITM]
+hostname = magev6.if.qidian.com
