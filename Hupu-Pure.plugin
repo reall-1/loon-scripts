@@ -1,7 +1,50 @@
-#!name=虎扑去广告 · 纯净版 Loon v3.4
-#!desc=单独启用，勿叠加虎扑整合版或可莉。保留原开屏响应，站内使用原生 jq。含全局 SDK 拦截，可能影响其他应用。保留热榜。初始化响应本机通知，支持手动自检。
+#!name=虎扑去广告·纯净版 Loon 原版适配
+#!desc=移除虎扑开屏/插屏广告、激励免广告弹窗、信息流广告位；清理「我的」页广告卡、推广九宫格与「评分插眼/播客订阅」入口；删除所有专区顶部运营横幅、新闻流「AI工坊」伪装帖、比赛详情页的「比赛预测/情报/指数/游戏」tab；首页赛程下方游戏运营位（球星卡/皮卡丘）与各频道游戏推广入口（电竞工坊/冠军经理/足球游戏/AI工坊/NBA游戏），并将「主队」调到「数据/积分榜」之前；以及搜索栏「大家都在搜」提示词与搜索页影视榜/游戏榜等榜单（保留「大家都在搜」热词与话题榜）。已剔除对界面无效的会员卡规则。
+#!author=LHC
 #!category=去广告
-# Source: LHC · https://raw.githubusercontent.com/Masamisuki/Tool/refs/heads/main/Sgmodule/虎扑去广告.sgmodule
+#!date=2026-12-22
+
+# Source: https://github.com/Masamisuki/Tool/blob/main/Sgmodule/虎扑去广告.sgmodule
+[Rewrite]
+# 开屏/插屏/批量广告位
+response if ${url} ~= /^https?:\/\/goblin\.hupu\.com\/(?:[^\/?]+\/)*interfaceAd\/getOther(?:\/|\?|$)/ then response.body.mock("json", `{"ad_code":-41,"show_type":0,"ads":[]}`, 200) | response.header.set("X-Hupu-Test", "local-v11") | response.header.set("Cache-Control", "no-store")
+
+# 激励免广告弹窗
+response if ${url} ~= /^https?:\/\/goblin\.hupu\.com\/.*\/reward-free-ad\/popup/ then response.json.jq(`.data.showPopup = false | .data.adpid = 0 | .data.hours = 0`)
+
+# 推荐信息流广告位
+response if ${url} ~= /^https?:\/\/bbs\.mobileapi\.hupu\.com\/.*\/bbsallapi\/recommend\/v2\/getRecommendList/ then response.json.jq(`.result.ad_flow = [] | .result.ad_poster |= (.is_ad = 0) | .result.ad_inside_pop |= (.is_ad = 0)`)
+
+# 帖子列表/专区广场/关注：保持 null 类型，替换成 [] 会导致 App 解码失败
+response if ${url} ~= /^https?:\/\/bbs\.mobileapi\.hupu\.com\/.*\/topics\/getTopicThreads/ then response.json.jq(`.data.ad_flow = null`)
+
+# 所有专区顶部运营横幅（含超迷足球游戏推广）：topicResources 在 data 层，已修正路径并通配全部专区
+response if ${url} ~= /^https?:\/\/bbs\.mobileapi\.hupu\.com\/.*\/topics\/[0-9]+(\?|$)/ then response.json.jq(`.data.topicResources = [] | .data.operatingBanner = null | .operatingBanner = null`)
+
+# 我的应用九宫格的数据源：清空游戏/达人/活动列表
+response if ${url} ~= /^https?:\/\/fairy\.mobileapi\.hupu\.com\/gallery\/getmod2/ then response.json.jq(`.data.game_mod.game_list = [] | .data.mang_mod.expert_list = [] | .data.zaowu_mod.play_list = []`)
+
+# 我的页：删除广告卡、推广九宫格、订阅容器卡片
+response if ${url} ~= /^https?:\/\/bbs\.mobileapi\.hupu\.com\/.*\/bbsallapi\/lego\/data/ then response.json.jq(`.data.cards |= map(select(.code != "advertisement" and .code != "multiIcon" and .code != "subscribe"))`)
+
+# 评分插眼 / 播客订阅：删除整个字段（已实测生效）
+response if ${url} ~= /^https?:\/\/games\.mobileapi\.hupu\.com\/.*\/bplcommentapi\/bpl\/user\/score\/userspace\/score\/v2\/detail/ then response.json.jq(`del(.data.subscribeModuleList)`)
+
+# 新闻流「AI工坊」伪装帖：按来源标注与跳转特征精确过滤，保留正常新闻
+response if ${url} ~= /^https?:\/\/games\.mobileapi\.hupu\.com\/.*\/basketballapi\/news\/(recommendNewsCommonList|newsCommonList)/ then response.json.jq(`.result.newsCommonItems |= map(select((.data.newsDescribeInfo.describeInfo // "") != "AI工坊" and ((.data.linkUrl // "") | contains("activity-static.hupu.com/shaper") | not) and ((.data.newsContentLabel // "") | contains("drj_aigame_id") | not)))`)
+
+# 比赛详情页 tab：删除「比赛预测/情报/指数/游戏」及所有 live_custom_ 自定义游戏 tab（曼巴挑战/保级挑战等），并修正默认 tab 避免打开空页
+response if ${url} ~= /^https?:\/\/match-api\.hupu\.com\/.*\/matchallapi\/liveTabList/ then response.json.jq(`.result.categoryList |= map(select(.categoryId != "live_lottery" and .categoryId != "live_insight" and .categoryId != "live_odds" and .categoryId != "live_game" and (.categoryId | startswith("live_custom_") | not))) | .result.defaultCategoryId = (if .result.defaultCategoryId == "live_lottery" or .result.defaultCategoryId == "live_insight" or .result.defaultCategoryId == "live_odds" or .result.defaultCategoryId == "live_game" or (.result.defaultCategoryId | startswith("live_custom_")) then (.result.categoryList[0].categoryId // null) else .result.defaultCategoryId end)`)
+
+# 首页频道图标运营位：1) 清空 match 的 eventInfo（皮卡丘/球星卡）；2) 删除 prominentSlot 游戏推广入口（电竞工坊/冠军经理/足球游戏/AI工坊/NBA游戏）；3) 将「主队」移到「数据/积分榜」之前（NBA: 赛程/主队/数据，国际足球: 赛程/主队/积分榜）
+response if ${url} ~= /^https?:\/\/games\.mobileapi\.hupu\.com\/.*\/bplbffapi\/device\/v1\/nav\/content/ then response.json.jq(`.result.components |= map(if .code == "match" and (.data.eventInfo | type == "array") then (.data.eventInfo |= map(select(((.jumpLink // "") | test("shaper|activity-static")) | not))) elif .code == "prominentSlot" then (.data.configs |= (map(select(.title != "电竞工坊" and .title != "冠军经理" and .title != "足球游戏" and .title != "AI工坊" and .title != "NBA游戏")) | sort_by(if .title == "赛程" then 0 elif .title == "主队" then 1 elif .title == "数据" or .title == "积分榜" then 2 else 10 end))) else . end)`)
+
+# 搜索栏提示词「大家都在搜：杜兰特」：清空 hintkeylist 列表与广告 banner
+response if ${url} ~= /^https?:\/\/games\.mobileapi\.hupu\.com\/.*\/search\/v2\/hintkeylist/ then response.json.jq(`.result.list = [] | .result.banner = null`)
+
+# 搜索页榜单（影视榜/游戏榜/动漫榜等）：清空全部 ratingItems（保留「大家都在搜」热词与话题榜）
+response if ${url} ~= /^https?:\/\/bbs\.mobileapi\.hupu\.com\/.*\/bbsrankapi\/bff\/v1\/rating\/list/ then response.json.jq(`.data.ratingItems = []`)
+
 [Rule]
 DOMAIN,goblin.hupu.com,DIRECT
 # 拦截第三方广告与统计 SDK
@@ -17,26 +60,6 @@ DOMAIN,sdk.e.qq.com,REJECT
 DOMAIN,sdkquic.e.qq.com,REJECT
 DOMAIN-SUFFIX,umeng.com,REJECT
 DOMAIN,lamps-api.hoorahgo.com,REJECT
-
-[Rewrite]
-response if ${url} ~= /^https?:\/\/goblin\.hupu\.com\/(?:[^\/?]+\/)*interfaceAd\/getOther(?:\/|\?|$)/ then response.body.mock("json", `{"ad_code":-41,"show_type":0,"ads":[]}`, 200) | response.header.set("X-Hupu-Test", "local-v11") | response.header.set("Cache-Control", "no-store")
-response if ${url} ~= /^https?:\/\/goblin\.hupu\.com\/(?:[^\/?]+\/)*reward-free-ad\/popup(?:\/|\?|$)/ && ${response.status} == 200 then response.json.jq(`if (.data | type) == "object" then (.data |= (.showPopup=false | .adpid=0 | .hours=0)) else . end`)
-response if ${url} ~= /^https?:\/\/bbs\.mobileapi\.hupu\.com\/(?:[^\/?]+\/)*bbsallapi\/recommend\/v2\/getRecommendList(?:\/|\?|$)/ && ${response.status} == 200 then response.json.jq(`if (.result | type) == "object" then (.result |= (.ad_flow=[] | .ad_poster.is_ad=0 | .ad_inside_pop.is_ad=0)) else . end`)
-response if ${url} ~= /^https?:\/\/bbs\.mobileapi\.hupu\.com\/(?:[^\/?]+\/)*topics\/getTopicThreads(?:\/|\?|$)/ && ${response.status} == 200 then response.json.jq(`if (.data | type) == "object" then (.data.ad_flow=null) else . end`)
-response if ${url} ~= /^https?:\/\/bbs\.mobileapi\.hupu\.com\/(?:[^\/?]+\/)*topics\/[0-9]+(\?|$)/ && ${response.status} == 200 then response.json.jq(`if (.data | type) == "object" then (.data.topicResources=[] | .data.operatingBanner=null | .operatingBanner=null) else . end`)
-response if ${url} ~= /^https?:\/\/fairy\.mobileapi\.hupu\.com\/gallery\/getmod2(?:\/|\?|$)/ && ${response.status} == 200 then response.json.jq(`if (.data | type) == "object" then (.data |= (.game_mod.game_list=[] | .mang_mod.expert_list=[] | .zaowu_mod.play_list=[])) else . end`)
-response if ${url} ~= /^https?:\/\/bbs\.mobileapi\.hupu\.com\/(?:[^\/?]+\/)*bbsallapi\/lego\/data(?:\/|\?|$)/ && ${response.status} == 200 then response.json.jq(`if (.data.cards | type) == "array" then (.data.cards |= map(select((.code=="advertisement" or .code=="multiIcon" or .code=="subscribe")|not))) else . end`)
-response if ${url} ~= /^https?:\/\/games\.mobileapi\.hupu\.com\/(?:[^\/?]+\/)*bplcommentapi\/bpl\/user\/score\/userspace\/score\/v2\/detail(?:\/|\?|$)/ && ${response.status} == 200 then response.json.jq(`if (.data | type) == "object" then (del(.data.subscribeModuleList)) else . end`)
-response if ${url} ~= /^https?:\/\/games\.mobileapi\.hupu\.com\/(?:[^\/?]+\/)*basketballapi\/news\/(recommendNewsCommonList|newsCommonList)(?:\/|\?|$)/ && ${response.status} == 200 then response.json.jq(`if (.result.newsCommonItems | type) == "array" then (.result.newsCommonItems |= map(select((.data.newsDescribeInfo.describeInfo // "") != "AI工坊" and ((.data.linkUrl // "") | contains("activity-static.hupu.com/shaper") | not) and ((.data.newsContentLabel // "") | contains("drj_aigame_id") | not)))) else . end`)
-response if ${url} ~= /^https?:\/\/match-api\.hupu\.com\/(?:[^\/?]+\/)*matchallapi\/liveTabList(?:\/|\?|$)/ && ${response.status} == 200 then response.json.jq(`if (.result.categoryList | type) == "array" then (def promo: (. // "" | tostring | test("^(live_(lottery|insight|odds|game)$|live_custom_)")); .result |= (.categoryList |= map(select(.categoryId|promo|not)) | if (.defaultCategoryId|promo) then .defaultCategoryId=.categoryList[0].categoryId else . end)) else . end`)
-response if ${url} ~= /^https?:\/\/games\.mobileapi\.hupu\.com\/(?:[^\/?]+\/)*bplbffapi\/device\/v1\/nav\/content(?:\/|\?|$)/ && ${response.status} == 200 then response.json.jq(`if (.result.components | type) == "array" then (.result.components |= map(if .code == "match" and (.data.eventInfo | type == "array") then (.data.eventInfo |= map(select(((.jumpLink // "") | test("shaper|activity-static")) | not))) elif .code == "prominentSlot" and (.data.configs | type == "array") then (.data.configs |= (map(select(.title != "电竞工坊" and .title != "冠军经理" and .title != "足球游戏" and .title != "AI工坊" and .title != "NBA游戏")) | sort_by(if .title == "赛程" then 0 elif .title == "主队" then 1 elif .title == "数据" or .title == "积分榜" then 2 else 10 end))) else . end)) else . end | def hpname: if type=="string" then . elif type=="object" then (.tabName // .channelName // .title // .name // .label // .text // .displayName // .tabTitle // .data.title? // .data.name? // .config.title? // "") else "" end; def hpclean: if type=="array" then (if any(.[]; hpname=="热榜") then map(select((hpname=="视频" or hpname=="综合" or hpname=="推荐")|not)) else . end | map(hpclean)) elif type=="object" then map_values(hpclean) else . end; hpclean`)
-response if ${url} ~= /^https?:\/\/games\.mobileapi\.hupu\.com\/(?:[^\/?]+\/)*search\/v2\/hintkeylist(?:\/|\?|$)/ && ${response.status} == 200 then response.json.jq(`if (.result | type) == "object" then (.result.list=[] | .result.banner=null) else . end`)
-response if ${url} ~= /^https?:\/\/bbs\.mobileapi\.hupu\.com\/(?:[^\/?]+\/)*bbsrankapi\/bff\/v1\/rating\/list(?:\/|\?|$)/ && ${response.status} == 200 then response.json.jq(`if (.data | type) == "object" then (.data.ratingItems=[]) else . end`)
-
-[Script]
-generic then script("https://raw.githubusercontent.com/reall-1/loon-scripts/main/Hupu-Init-v34.js", "check") with tag="虎扑频道自检 3.4", timeout=5
-request if ${url} ~= /^https:\/\/(?:games|bbs|fairy)\.mobileapi\.hupu\.com\/[^?]+/i then script("https://raw.githubusercontent.com/reall-1/loon-scripts/main/Hupu-Init-v34.js", "req") with tag="虎扑接口检查", timeout=3
-response if ${url} ~= /^https:\/\/(?:games|bbs|fairy)\.mobileapi\.hupu\.com\/(?:[^\/?]+\/)*bplapi\/(?:[^\/?]+\/)*device\/(?:[^\/?]+\/)*init(?:[.\/?]|$)/i then script("https://raw.githubusercontent.com/reall-1/loon-scripts/main/Hupu-Init-v34.js", "res") with tag="虎扑频道 3.4", requires_body=true, timeout=5
 
 [Mitm]
 hostname = goblin.hupu.com, bbs.mobileapi.hupu.com, fairy.mobileapi.hupu.com, games.mobileapi.hupu.com, match-api.hupu.com
