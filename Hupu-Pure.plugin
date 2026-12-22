@@ -1,4 +1,4 @@
-#!name=虎扑去广告 · 纯净版 Loon v3.3
+#!name=虎扑去广告 · 纯净版 Loon v3.4
 #!desc=单独启用，勿叠加虎扑整合版或可莉。保留原开屏响应，站内使用原生 jq。含全局 SDK 拦截，可能影响其他应用。保留热榜。初始化响应本机通知，支持手动自检。
 #!category=去广告
 # Source: LHC · https://raw.githubusercontent.com/Masamisuki/Tool/refs/heads/main/Sgmodule/虎扑去广告.sgmodule
@@ -34,9 +34,9 @@ response if ${url} ~= /^https?:\/\/games\.mobileapi\.hupu\.com\/(?:[^\/?]+\/)*se
 response if ${url} ~= /^https?:\/\/bbs\.mobileapi\.hupu\.com\/(?:[^\/?]+\/)*bbsrankapi\/bff\/v1\/rating\/list(?:\/|\?|$)/ && ${response.status} == 200 then response.json.jq(`if (.data | type) == "object" then (.data.ratingItems=[]) else . end`)
 
 [Script]
-generic then script("https://raw.githubusercontent.com/reall-1/loon-scripts/main/Hupu-Init-v33.js", "check") with tag="虎扑频道自检 3.3", timeout=5
-request if ${url} ~= /^https:\/\/(?:games|bbs|fairy)\.mobileapi\.hupu\.com\/(?:[^\/?]+\/)*bplapi\/device\/init(?:[.\/?]|$)/i then script("https://raw.githubusercontent.com/reall-1/loon-scripts/main/Hupu-Init-v33.js", "req") with tag="虎扑初始化请求", timeout=3
-response if ${url} ~= /^https:\/\/(?:games|bbs|fairy)\.mobileapi\.hupu\.com\/(?:[^\/?]+\/)*bplapi\/device\/init(?:[.\/?]|$)/i then script("https://raw.githubusercontent.com/reall-1/loon-scripts/main/Hupu-Init-v33.js", "res") with tag="虎扑频道 3.3", requires_body=true, timeout=5
+generic then script("https://raw.githubusercontent.com/reall-1/loon-scripts/main/Hupu-Init-v34.js", "check") with tag="虎扑频道自检 3.4", timeout=5
+request if ${url} ~= /^https:\/\/(?:games|bbs|fairy)\.mobileapi\.hupu\.com\/[^?]+/i then script("https://raw.githubusercontent.com/reall-1/loon-scripts/main/Hupu-Init-v34.js", "req") with tag="虎扑接口检查", timeout=3
+response if ${url} ~= /^https:\/\/(?:games|bbs|fairy)\.mobileapi\.hupu\.com\/(?:[^\/?]+\/)*bplapi\/(?:[^\/?]+\/)*device\/(?:[^\/?]+\/)*init(?:[.\/?]|$)/i then script("https://raw.githubusercontent.com/reall-1/loon-scripts/main/Hupu-Init-v34.js", "res") with tag="虎扑频道 3.4", requires_body=true, timeout=5
 
 [Mitm]
 hostname = goblin.hupu.com, bbs.mobileapi.hupu.com, fairy.mobileapi.hupu.com, games.mobileapi.hupu.com, match-api.hupu.com
