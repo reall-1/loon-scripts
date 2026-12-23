@@ -1,7 +1,7 @@
-#!name = 中国移动签到 v1.1.1
+#!name = 中国移动签到 v1.1.2
 #!desc = [QX 1.0.1] 开启获取后进入中国移动 App → 我的 → 签到有礼。收到 CK 已获取通知后可关闭获取，定时签到独立运行。
 #!author = ZenMoFiShi
-#!version = 1.1.1
+#!version = 1.1.2
 
 [Argument]
 capture = switch,true,type=boolean,tag=获取Cookie,desc=关闭后停止捕获登录信息并保留已保存的 Cookie
