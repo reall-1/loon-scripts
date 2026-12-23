@@ -1,0 +1,55 @@
+name: Weekly Loon sync
+on:
+  schedule:
+    - cron: '0 19 * * 0'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/weekly-loon.yml', 'sync-loon.py']
+permissions:
+  contents: write
+concurrency:
+  group: weekly-loon
+  cancel-in-progress: false
+jobs:
+  update:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        plugin: [smzdm, hupu]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch upstream as data
+        run: |
+          set -euo pipefail
+          fetch() { curl -fsS --max-time 40 --retry 2 --max-filesize 500000 "https://raw.githubusercontent.com/$1" -o "$2"; }
+          if [[ "${{ matrix.plugin }}" == hupu ]]; then
+            fetch 'Masamisuki/Tool/main/Sgmodule/%E8%99%8E%E6%89%91%E5%8E%BB%E5%B9%BF%E5%91%8A.sgmodule' hu
+          else
+            for item in api/api api/sign_calculator sign_daily_task/main sign_daily_task/service; do
+              fetch "Cat-zaizai/ZaiZaiCat-Checkin/main/script/smzdm/$item.py" "${item##*/}.py"
+            done
+          fi
+      - name: Validate and publish
+        run: |
+          set -euo pipefail
+          python -I sync-loon.py "${{ matrix.plugin }}"
+          if [[ "${{ matrix.plugin }}" == hupu ]]; then
+            git add -- Hupu-Pure.plugin sync-hupu.json
+          else
+            git add -- smzdm_loon.plugin smzdm_loon.js sync-smzdm.json
+          fi
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Sync ${{ matrix.plugin }} for Loon'
+          git push origin HEAD:main
