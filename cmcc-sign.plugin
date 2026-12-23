@@ -1,0 +1,16 @@
+#!name=中国移动签到
+#!desc=首次打开中国移动 App → 我的 → 签到有礼，获取登录信息后每天 08:05 签到。
+#!author=ZenMoFiShi
+#!version=1.0.0
+
+[Script]
+http-request ^https:\/\/wx\.10086\.cn\/qwhdhub\/api\/mark\/ script-path=https://raw.githubusercontent.com/reall-1/loon-scripts/main/cmcc_sign.js, requires-body=false, timeout=15, tag=移动签到请求
+http-response ^https:\/\/wx\.10086\.cn\/qwhdhub\/qwhdmark\/ script-path=https://raw.githubusercontent.com/reall-1/loon-scripts/main/cmcc_sign.js, requires-body=false, timeout=15, tag=移动活动响应
+http-request ^https:\/\/wx\.10086\.cn\/qwhdsso\/appTokenLogin script-path=https://raw.githubusercontent.com/reall-1/loon-scripts/main/cmcc_sign.js, requires-body=true, timeout=15, tag=移动登录请求
+http-response ^https:\/\/wx\.10086\.cn\/qwhdsso\/appTokenLogin script-path=https://raw.githubusercontent.com/reall-1/loon-scripts/main/cmcc_sign.js, requires-body=true, timeout=15, tag=移动登录响应
+http-request ^https:\/\/client\.app\.coc\.10086\.cn\/biz-orange\/LN\/.+autoLogin script-path=https://raw.githubusercontent.com/reall-1/loon-scripts/main/cmcc_sign.js, requires-body=true, timeout=15, tag=移动自动登录请求
+http-response ^https:\/\/client\.app\.coc\.10086\.cn\/biz-orange\/LN\/.+autoLogin script-path=https://raw.githubusercontent.com/reall-1/loon-scripts/main/cmcc_sign.js, requires-body=true, timeout=15, tag=移动自动登录响应
+cron "5 8 * * *" script-path=https://raw.githubusercontent.com/reall-1/loon-scripts/main/cmcc_sign.js, timeout=120, tag=中国移动签到
+
+[MITM]
+hostname = wx.10086.cn, client.app.coc.10086.cn
