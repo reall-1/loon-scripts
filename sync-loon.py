@@ -12,6 +12,11 @@ def version(s):
     m=re.search(r'^#!name=(.+?)(?: v1\.0\.(\d+))?$',s,re.M)
     v='1.0.'+str(int(m[2] or 0)+1)
     s=re.sub(r'^#!version=.*\n','',s,flags=re.M)
+    if m[1].startswith('虎扑'):
+        day=datetime.now(timezone(timedelta(hours=8))).date().isoformat()
+        s=re.sub(r'^#!date=.*','#!date='+day+' · v'+v,s,flags=re.M)
+        s=re.sub(r'^#!desc=(?:【v[0-9.]+】)?','#!desc=【v'+v+'】',s,flags=re.M)
+        return s.replace(m[0],'#!name=虎扑去广告 v'+v+'\n#!version='+v,1)
     return s.replace(m[0],'#!name='+m[1]+' v'+v+'\n#!version='+v,1)
 
 def parse(files):
@@ -91,7 +96,6 @@ def hupu(raw,old):
         rule='response if $'+'{url} ~= /'+pattern+'/ then response.json.jq('+chr(96)+guarded+chr(96)+')'
         require(conf.count('[Rule]')==1,'Missing rule section')
         conf=conf.replace('[Rule]',rule+'\n\n[Rule]')
-    conf=re.sub(r'^#!date=.*','#!date='+datetime.now(timezone(timedelta(hours=8))).date().isoformat(),conf,flags=re.M)
     return {p:version(conf)},state
 
 if __name__=='__main__':
