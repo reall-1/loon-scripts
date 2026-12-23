@@ -1,0 +1,18 @@
+{
+  "paths": {
+    "get_interactive_task_list": "/task/list_v2",
+    "view_article_task": "/task/event_view_article_sync",
+    "favorite_article_task": "/favorites/create",
+    "rating_article_task": "/rating/like_create",
+    "share_probation_task": "/share/callback",
+    "receive_activity_reward": "/task/activity_receive",
+    "get_probation_list": "/probation/list",
+    "submit_probation_apply": "/probation/submit"
+  },
+  "hashes": {
+    "api": "4bfbcce84b676f41a20bbea589d558526eee959a3285a718f7e32ab4c1221d69",
+    "sign_calculator": "75e2ecada1bab2af02685c5d990cd299b47090a047aa846b627a0319d7454895",
+    "main": "1c51444108eac02707f72dfb3d0cbf48ea041af6ff28cee44d542e6a9b4b8885",
+    "service": "8726689d26283fca70174bae3e7cf4a3d3df40f7ca41b43f5d5c4a135c187970"
+  }
+}
