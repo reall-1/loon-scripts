@@ -36,9 +36,16 @@ const candidate='// Loon port of https://raw.githubusercontent.com/ZenmoFeiShi/Q
 new Script(candidate);
 const id=createHash('sha256').update(candidate).digest('hex').slice(0,12);
 let count=0;
-const updated=config.replace(/\/cmcc_sign\.js(?:\?v=[\w.-]+)?"/g,()=>{count++;return '/cmcc_sign.js?v='+id+'"';})
+let updated=config.replace(/\/cmcc_sign\.js(?:\?v=[\w.-]+)?"/g,()=>{count++;return '/cmcc_sign.js?v='+id+'"';})
 .replace(/^#!desc = (?:\[QX [\d.]+\] )?/m,'#!desc = [QX '+version+'] ');
 assert.equal(count,7);
+const release=config.match(/^#!version = (\d+\.\d+)\.(\d+)$/m);
+assert(release && config.includes('#!name = 中国移动签到 v'+release[1]+'.'+release[2]+'\n'),'Inconsistent plugin version');
+if (candidate!==prev || updated!==config) {
+  const next=release[1]+'.'+(Number(release[2])+1);
+  updated=updated.replace(/^#!name = .*$/m,'#!name = 中国移动签到 v'+next)
+                 .replace(/^#!version = .*$/m,'#!version = '+next);
+}
 fs.writeFileSync(js,candidate);
 fs.writeFileSync(plugin,updated);
 console.log('CMCC '+version+' '+id,prev===candidate && updated===config?'unchanged':'updated');
