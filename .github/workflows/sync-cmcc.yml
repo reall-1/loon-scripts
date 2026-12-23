@@ -1,7 +1,7 @@
 name: Sync CMCC for Loon
 on:
   schedule:
-    - cron: '0 19 * * *'
+    - cron: '0 19 * * 0'  # Monday 03:00 Asia/Shanghai
   workflow_dispatch:
   push:
     branches: [main]
