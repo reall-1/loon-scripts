@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/weekly-loon.yml', 'sync-loon.py']
+    paths: ['.github/workflows/weekly-loon.yml', 'sync-loon.py', 'Hupu-Pure.plugin']
 permissions:
   contents: write
 concurrency:
@@ -15,7 +15,7 @@ jobs:
   update:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 16
     strategy:
       fail-fast: false
       max-parallel: 1
@@ -53,3 +53,23 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git commit -m 'Sync ${{ matrix.plugin }} for Loon'
           git push origin HEAD:main
+      - name: Verify published Hupu subscription on both existing URLs
+        if: matrix.plugin == 'hupu'
+        run: |
+          set -euo pipefail
+          for attempt in {1..12}; do
+            ok=true
+            for ref in main refs/heads/main; do
+              if ! curl -fsS --max-time 10 "https://raw.githubusercontent.com/reall-1/loon-scripts/$ref/Hupu-Pure.plugin" -o "$RUNNER_TEMP/hupu.raw" || ! cmp -s Hupu-Pure.plugin "$RUNNER_TEMP/hupu.raw"; then
+                echo "Subscription mismatch on $ref, attempt $attempt"
+                ok=false
+              fi
+            done
+            if [[ "$ok" == true ]]; then
+              head -n 1 Hupu-Pure.plugin >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            if (( attempt < 12 )); then sleep 30; fi
+          done
+          echo "::error::Hupu subscription did not match the published plugin"
+          exit 1
