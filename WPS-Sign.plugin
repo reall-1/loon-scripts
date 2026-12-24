@@ -1,0 +1,7 @@
+#!name=WPS 签到与福利（修复版）
+#!desc=每天 10 点运行，沿用原有 WPS 登录记录。请关闭原插件的 WPS 定时任务。
+#!author=MaYIHEI, reall-1
+#!icon=https://raw.githubusercontent.com/MaYIHEI/pin/refs/heads/main/app/wps.png
+
+[Script]
+cron "0 10 * * *" then script("https://raw.githubusercontent.com/reall-1/loon-scripts/main/wps.js") with tag="WPS 签到与福利（修复版）", img_url="https://raw.githubusercontent.com/MaYIHEI/pin/refs/heads/main/app/wps.png", timeout=300
