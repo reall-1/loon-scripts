@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {Script} from 'node:vm';
 import {createHash} from 'node:crypto';
 
-const js='apps/CMCC/cmcc_sign.js', plugin='cmcc-sign-config.plugin';
+const js='apps/CMCC/cmcc_sign.js', plugin='apps/CMCC/cmcc-sign-config.plugin';
 const read=p=>fs.readFileSync(p,'utf8');
 const raw=read(process.argv[2]).replace(/\r\n/g,'\n');
 const prev=read(js), config=read(plugin);
