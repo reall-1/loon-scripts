@@ -3,15 +3,15 @@ let output = {};
 try {
   const data = JSON.parse($response.body);
   const top = data.result.topNav;
-  if (data.status === 200 && top.navVersion === 1732 && Array.isArray(top.navs)) {
+  if (Number(data.status) === 200 && Number.isSafeInteger(Number(top.navVersion)) && Number(top.navVersion) > 0 && Array.isArray(top.navs)) {
     const keep = top.navs.filter(item => !(item.type === "HOME" && (
-      (item.navId === 72 && item.en === "videofeed") ||
-      (item.navId === 2 && item.en === "buffer")
+      (Number(item.navId) === 72 && item.en === "videofeed") ||
+      (Number(item.navId) === 2 && item.en === "buffer")
     )));
-    if (keep.length === top.navs.length - 2 && keep.some(item => item.en === "hotRank")) {
+    if (keep.length < top.navs.length && keep.some(item => item.en === "hotRank")) {
       top.navs = keep;
       // 让客户端刷新本地缓存，不覆盖服务器后续版本。
-      top.navVersion = 1731;
+      top.navVersion = Number(top.navVersion) - 1;
       output.body = JSON.stringify(data);
     }
   }
