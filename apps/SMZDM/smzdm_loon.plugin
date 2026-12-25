@@ -2,6 +2,7 @@
 #!version=1.0.1
 #!desc=按设定时间签到、浏览和领奖。首次使用或凭证失效时开启抓取 Cookie。
 #!author=Cat-zaizai, Codex
+#!icon=https://gitlab.com/lodepuly/iconlibrary/-/raw/main/App_icon/120px/smzdm.png
 #!arguments-desc=- CRONEXP: 默认每天 08:15 执行。\n\n- 是否开启抓取 Cookie: 默认关闭，首次使用或凭证失效时开启。
 
 [Argument]
