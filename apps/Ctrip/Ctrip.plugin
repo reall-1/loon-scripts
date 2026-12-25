@@ -1,4 +1,5 @@
 #!name=携程旅行去开屏广告
+#!icon=https://raw.githubusercontent.com/luestr/IconResource/main/App_icon/120px/Ctrip.png
 #!desc=适用于携程旅行 V8.98.4，需开启重写和 MitM。
 #!version=1.0.0
 
