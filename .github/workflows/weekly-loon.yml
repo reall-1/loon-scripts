@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/weekly-loon.yml', 'tools/sync-loon.py', 'Hupu-Pure.plugin']
+    paths: ['.github/workflows/weekly-loon.yml', 'tools/sync-loon.py', 'apps/Hupu/Hupu-Pure.plugin']
 permissions:
   contents: write
 concurrency:
@@ -44,9 +44,9 @@ jobs:
           set -euo pipefail
           python -I tools/sync-loon.py "${{ matrix.plugin }}"
           if [[ "${{ matrix.plugin }}" == hupu ]]; then
-            git add -- Hupu-Pure.plugin apps/Hupu/sync-hupu.json
+            git add -- apps/Hupu/Hupu-Pure.plugin apps/Hupu/sync-hupu.json
           else
-            git add -- smzdm_loon.plugin apps/SMZDM/smzdm_loon.js apps/SMZDM/sync-smzdm.json
+            git add -- apps/SMZDM/smzdm_loon.plugin apps/SMZDM/smzdm_loon.js apps/SMZDM/sync-smzdm.json
           fi
           if git diff --cached --quiet; then exit 0; fi
           git config user.name 'github-actions[bot]'
@@ -60,13 +60,13 @@ jobs:
           for attempt in {1..12}; do
             ok=true
             for ref in main refs/heads/main; do
-              if ! curl -fsS --max-time 10 "https://raw.githubusercontent.com/reall-1/loon-scripts/$ref/Hupu-Pure.plugin" -o "$RUNNER_TEMP/hupu.raw" || ! cmp -s Hupu-Pure.plugin "$RUNNER_TEMP/hupu.raw"; then
+              if ! curl -fsS --max-time 10 "https://raw.githubusercontent.com/reall-1/loon-scripts/$ref/apps/Hupu/Hupu-Pure.plugin" -o "$RUNNER_TEMP/hupu.raw" || ! cmp -s apps/Hupu/Hupu-Pure.plugin "$RUNNER_TEMP/hupu.raw"; then
                 echo "Subscription mismatch on $ref, attempt $attempt"
                 ok=false
               fi
             done
             if [[ "$ok" == true ]]; then
-              head -n 1 Hupu-Pure.plugin >> "$GITHUB_STEP_SUMMARY"
+              head -n 1 apps/Hupu/Hupu-Pure.plugin >> "$GITHUB_STEP_SUMMARY"
               exit 0
             fi
             if (( attempt < 12 )); then sleep 30; fi
