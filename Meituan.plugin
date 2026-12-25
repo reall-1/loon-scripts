@@ -1,8 +1,12 @@
-#!name=美团净化 v1.0.0
-#!desc=适配 ZenMoFiShi 美团 12.67.403 规则，含长连接、HTTPDNS 和直连 IP 拦截，可能影响点评、外卖。需开启脚本和 MITM。
-#!author=TG@ZenMoFiShi (原规则与脚本)
-#!category=去广告
-# https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/MT.snippet
+#!name=美团净化 v1.1.0
+#!version=1.1.0
+#!desc=小团与猜你想搜试验过滤，保留原版钱包、工具栏隐藏及出行精简。日志 MT110
+#!author=nono / reall-1 自用修改
+#!date=2026-12-25
+# Based on https://github.com/Xiang-0925/Loon-Plugins/blob/main/meituan.plugin
+#!tag=去广告
+#!loon_version=3.5.1(998)
+#!icon=https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/62/80/20/62802016-bc1a-c053-2032-b16805d631d6/AppIcon-0-0-1x_U007emarketing-0-0-0-7-0-0-sRGB-85-220.png/256x256bb.jpg
 
 [Rule]
 DOMAIN,shark-mt.meituan.com,REJECT
@@ -11,7 +15,7 @@ DOMAIN,shark-dp.meituan.com,REJECT
 DOMAIN,shark-ps.meituan.com,REJECT
 DOMAIN,shark-wm.sankuai.com,REJECT
 DOMAIN,shark.dianping.com,REJECT
-DOMAIN-WILDCARD,mquic-*.meituan.com,REJECT
+DOMAIN-KEYWORD,mquic-,REJECT
 DOMAIN,httpdnsmultiapi.meituan.com,REJECT
 DOMAIN,httpdnsmultiapivip.meituan.com,REJECT
 DOMAIN,httpdns.meituan.com,REJECT
@@ -52,15 +56,23 @@ IP-CIDR6,2405:1480:1000:3::1e/128,REJECT,no-resolve
 IP-CIDR6,2405:1480:1000:4::15/128,REJECT,no-resolve
 IP-CIDR6,2402:4e00:40:40::2:373/128,REJECT,no-resolve
 
-[Script]
-http-response ^https?://apimobile\.meituan\.com/aggroup/indexTab requires-body=true, script-path=https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/MT.js, tag=MT-1
-http-response ^https?://feedguess\.meituan\.com/lycoris/scene/(gwc_feed1_2265|personalcenter_2154)(\?|$) requires-body=true, script-path=https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/MT.js, tag=MT-2
-http-response ^https?://mt-personalcenter\.meituan\.com/usercenter/display requires-body=true, script-path=https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/MT.js, tag=MT-3
-http-response ^https?://apimobile\.meituan\.com/group/v1/deal/searchpage/defaultword requires-body=true, script-path=https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/MT.js, tag=MT-4
-http-response ^https?://apimobile\.meituan\.com/group/v1/deal/searchpage/hotword/city/divide/hotrecommend/ requires-body=true, script-path=https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/MT.js, tag=MT-5
-http-response ^https?://assistify\.meituan\.com/assistant/getAppClientHornConfig requires-body=true, script-path=https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/MT.js, tag=MT-6
-http-response ^https?://mop\.meituan\.com/mop/entry/shoppingCartEntry requires-body=true, script-path=https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/MT.js, tag=MT-7
-http-response ^https?://mop\.meituan\.com/api/entryModule/startupPicture requires-body=true, script-path=https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/MT.js, tag=MT-8
+[Rewrite]
+response if ${url} ~= /^https?:\/\/apimobile\.meituan\.com\/aggroup\/homepage\/(?:display|moduleRefreshV3)/i then response.json.jq(`if (.data.modules|type)=="array" then .data.modules |= map(select((type!="object") or ((.name as $n | ["indexSimplifiedPromotion","MTSkinChange"] | index($n)) == null))) else . end`)
+response if ${url} ~= /^https?:\/\/feedguess\.meituan\.com\/lycoris\/scene\/(gwc_feed1_2265|personalcenter_2154)(?:\?|$)/i then response.json.jq(`if (.data|type)=="array" then .data=[] | .bottom=true | (if (.ext|type)=="object" then .ext.forbidByExp=true else .ext={forbidByExp:true} end) else . end`)
+response if ${url} ~= /^https?:\/\/mop\.meituan\.com\/api\/entryModule\/startupPicture/i then response.json.jq(`def cleararea($k): if type=="object" then (if (.resourcesMap|type)=="object" and (.resourcesMap[$k]|type)=="array" then .resourcesMap[$k]=[] else . end) | (if (.resource|type)=="object" and (.resource[$k]|type)=="array" then .resource[$k]=[] else . end) else . end; cleararea("startupPicArea") | (if (.data|type)=="object" then .data |= cleararea("startupPicArea") else . end)`)
+response if ${url} ~= /^https?:\/\/mop\.meituan\.com\/mop\/entry\/shoppingCartEntry/i then response.json.jq(`def cleararea($k): if type=="object" then (if (.resourcesMap|type)=="object" and (.resourcesMap[$k]|type)=="array" then .resourcesMap[$k]=[] else . end) | (if (.resource|type)=="object" and (.resource[$k]|type)=="array" then .resource[$k]=[] else . end) else . end; cleararea("topBannerArea") | (if (.data|type)=="object" then .data |= cleararea("topBannerArea") else . end)`)
+response if ${url} ~= /^https?:\/\/assistify\.meituan\.com\/assistant\/getAppClientHornConfig/i then response.json.jq(`if (.data|type)=="string" then (.data as $orig | .data = (try ($orig | fromjson | if (.skills|type)=="object" then .skills={} else . end | tojson) catch $orig)) else . end`)
+response if ${url} ~= /^https?:\/\/mt-personalcenter\.meituan\.com\/usercenter\/display/i then response.json.jq(`if (.children|type)=="array" then .children |= map(select((type!="object") or ((.name as $n | ["mine_walletV3","mine_wallet","mine_serviceV3","mine_service","mine_cross_recommend"] | index($n)) == null))) else . end`)
 
-[MITM]
-hostname = apimobile.meituan.com, feedguess.meituan.com, mop.meituan.com, mt-personalcenter.meituan.com, assistify.meituan.com
+request if ${url} ~= /^https:\/\/apihotel\.meituan\.com\/channel\/strategic\/adBanner/i then reject(200, "{\"successful\":true,\"code\":\"20000\",\"message\":\"OK\",\"data\":{\"bizType\":\"1\",\"subBizType\":\"1001\",\"adMode\":\"1\",\"adInfos\":[]}}")
+request if ${url} ~= /^https:\/\/apihotel\.meituan\.com\/api\/altas\/delivery\/queryTrafficDiscountInfo/i then reject(200, "{\"status\":0,\"message\":\"成功\",\"data\":{\"code\":401,\"message\":\"结果为空\",\"deliveryBasicInfo\":{},\"deliveryContentList\":[]}}")
+request if ${url} ~= /^https:\/\/apihotel\.meituan\.com\/channel\/strategic\/bottom-bar\/assist/i then reject(200, "{\"successful\":true,\"code\":\"20000\",\"message\":\"OK\",\"data\":{}}")
+response if ${url} ~= /^https:\/\/apihotel\.meituan\.com(?::443)?\/naruto\/hotel\/core\/router\/poiinfo\/?(?:\?|$)/i && ${response.status} == 200 then response.json.jq(`if (.results?|type)=="array" then .results |= map(if (try (.data.data|type) catch null)=="object" then .data.data |= ((if (.navigation?|type)=="object" then del(.navigation.liveInfo) else . end) | (if .im.title?=="问一问" then del(.im) else . end)) else . end) else . end`)
+
+[Script]
+response if ${url} ~= /^https?:\/\/apimobile\.meituan\.com(?::443)?\/(?:aggroup\/indexTab|group\/v\d+\/deal\/searchpage\/(?:defaultword|hotword|guess\w*|recommend\w*|index|home))(?:[\/?]|$)/i then script("https://raw.githubusercontent.com/reall-1/loon-scripts/main/Meituan-110.js") with tag="MT110", timeout=10, requires_body=true
+request if ${url} ~= /^https:\/\/apihotel\.meituan\.com\/channel\/homepage\/(accommodation|traffic)/i then script("https://raw.githubusercontent.com/Xiang-0925/Loon-Plugins/main/meituan-travel-req.js") with tag="MeituanTravelReq", timeout=10, requires_body=true
+response if ${url} ~= /^https:\/\/apihotel\.meituan\.com\/channel\/homepage\/(accommodation|traffic)/i then script("https://raw.githubusercontent.com/Xiang-0925/Loon-Plugins/main/meituan-travel-trim.js") with tag="MeituanTravelTrim", timeout=10, requires_body=true
+
+[Mitm]
+hostname = apimobile.meituan.com, feedguess.meituan.com, mop.meituan.com, mt-personalcenter.meituan.com, assistify.meituan.com, apihotel.meituan.com, httpdns.meituan.com, httpdnsmultiapi.meituan.com
