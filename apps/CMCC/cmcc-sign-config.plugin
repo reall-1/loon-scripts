@@ -1,6 +1,7 @@
 #!name = 中国移动签到 v1.1.2
 #!desc = [QX 1.0.1] 开启获取后进入中国移动 App → 我的 → 签到有礼。收到 CK 已获取通知后可关闭获取，定时签到独立运行。
 #!author = ZenMoFiShi
+#!icon=https://raw.githubusercontent.com/luestr/IconResource/main/App_icon/120px/ChinaMobile.png
 #!version = 1.1.2
 
 [Argument]
