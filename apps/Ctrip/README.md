@@ -1,7 +1,13 @@
-# 携程
+# 携程旅行
 
-开屏广告过滤。
+屏蔽启动广告并重写开屏请求。
 
-[订阅](https://raw.githubusercontent.com/reall-1/loon-scripts/main/Ctrip.plugin)
+需启用重写及 MITM。插件标注适配携程旅行 8.98.4。
 
-- [入口文件](../../Ctrip.plugin)
+[插件配置](Ctrip.plugin)
+
+## 自动更新订阅
+
+```text
+https://raw.githubusercontent.com/reall-1/loon-scripts/main/apps/Ctrip/Ctrip.plugin
+```
