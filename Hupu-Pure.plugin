@@ -52,7 +52,7 @@ response if ${url} ~= /^https?:\/\/bbs\.mobileapi\.hupu\.com\/.*\/bbsrankapi\/bf
 response if ${url} ~= /^https?:\/\/games\.mobileapi\.hupu\.com\/.*\/buffer\/hotList/ then response.json.jq(`if (.result.data | type) == "array" then ((try (.result.data |= map(select(.type != "aigameforge" and (.data.type // "") != "aigameforge" and ((.xid // "") | startswith("aigameforge") | not)))) catch null) // .) else . end`)
 
 [Script]
-http-response ^https://games\.mobileapi\.hupu\.com/3/[0-9.]+/bpldeviceapi/device/v1/nav/detail(?:\?|$) requires-body=true, script-path=https://raw.githubusercontent.com/reall-1/loon-scripts/main/Hupu-TopNav.js?v=105, tag=HupuTopNav
+http-response ^https://games\.mobileapi\.hupu\.com/3/[0-9.]+/bpldeviceapi/device/v1/nav/detail(?:\?|$) requires-body=true, script-path=https://raw.githubusercontent.com/reall-1/loon-scripts/main/apps/Hupu/Hupu-TopNav.js?v=105, tag=HupuTopNav
 
 [Rule]
 DOMAIN,goblin.hupu.com,DIRECT

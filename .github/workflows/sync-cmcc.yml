@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/sync-cmcc.yml', 'sync-cmcc.mjs']
+    paths: ['.github/workflows/sync-cmcc.yml', 'apps/CMCC/sync-cmcc.mjs']
 permissions:
   contents: write
 concurrency:
@@ -22,12 +22,12 @@ jobs:
         run: |
           set -euo pipefail
           curl -fsS --max-time 40 --max-filesize 500000 --retry 2 https://raw.githubusercontent.com/ZenmoFeiShi/Qx/main/cmcc_sign.js -o "$RUNNER_TEMP/cmcc.txt"
-          node sync-cmcc.mjs "$RUNNER_TEMP/cmcc.txt"
-          node --check cmcc_sign.js
+          node apps/CMCC/sync-cmcc.mjs "$RUNNER_TEMP/cmcc.txt"
+          node --check apps/CMCC/cmcc_sign.js
       - name: Publish only changed files
         run: |
           set -euo pipefail
-          git add -- cmcc_sign.js cmcc-sign-config.plugin
+          git add -- apps/CMCC/cmcc_sign.js cmcc-sign-config.plugin
           if git diff --cached --quiet; then exit 0; fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'

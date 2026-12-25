@@ -4,4 +4,4 @@
 #!icon=https://raw.githubusercontent.com/MaYIHEI/pin/refs/heads/main/app/wps.png
 
 [Script]
-cron "0 10 * * *" then script("https://raw.githubusercontent.com/reall-1/loon-scripts/main/wps.js") with tag="WPS 签到与福利（修复版）", img_url="https://raw.githubusercontent.com/MaYIHEI/pin/refs/heads/main/app/wps.png", timeout=300
+cron "0 10 * * *" then script("https://raw.githubusercontent.com/reall-1/loon-scripts/main/apps/WPS/wps.js") with tag="WPS 签到与福利（修复版）", img_url="https://raw.githubusercontent.com/MaYIHEI/pin/refs/heads/main/app/wps.png", timeout=300

@@ -70,7 +70,7 @@ request if ${url} ~= /^https:\/\/apihotel\.meituan\.com\/channel\/strategic\/bot
 response if ${url} ~= /^https:\/\/apihotel\.meituan\.com(?::443)?\/naruto\/hotel\/core\/router\/poiinfo\/?(?:\?|$)/i && ${response.status} == 200 then response.json.jq(`if (.results?|type)=="array" then .results |= map(if (try (.data.data|type) catch null)=="object" then .data.data |= ((if (.navigation?|type)=="object" then del(.navigation.liveInfo) else . end) | (if .im.title?=="问一问" then del(.im) else . end)) else . end) else . end`)
 
 [Script]
-response if ${url} ~= /^https?:\/\/apimobile\.meituan\.com(?::443)?\/(?:aggroup\/indexTab|group\/v\d+\/deal\/searchpage\/(?:defaultword|hotword|guess\w*|recommend\w*|index|home))(?:[\/?]|$)/i then script("https://raw.githubusercontent.com/reall-1/loon-scripts/main/Meituan-111.js") with tag="MT111", timeout=10, requires_body=true
+response if ${url} ~= /^https?:\/\/apimobile\.meituan\.com(?::443)?\/(?:aggroup\/indexTab|group\/v\d+\/deal\/searchpage\/(?:defaultword|hotword|guess\w*|recommend\w*|index|home))(?:[\/?]|$)/i then script("https://raw.githubusercontent.com/reall-1/loon-scripts/main/apps/Meituan/Meituan.js") with tag="MT111", timeout=10, requires_body=true
 request if ${url} ~= /^https:\/\/apihotel\.meituan\.com\/channel\/homepage\/(accommodation|traffic)/i then script("https://raw.githubusercontent.com/Xiang-0925/Loon-Plugins/main/meituan-travel-req.js") with tag="MeituanTravelReq", timeout=10, requires_body=true
 response if ${url} ~= /^https:\/\/apihotel\.meituan\.com\/channel\/homepage\/(accommodation|traffic)/i then script("https://raw.githubusercontent.com/Xiang-0925/Loon-Plugins/main/meituan-travel-trim.js") with tag="MeituanTravelTrim", timeout=10, requires_body=true
 

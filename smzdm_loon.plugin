@@ -9,8 +9,8 @@ CAPTURE_ENABLE=switch,"false","true",tag=是否开启抓取 Cookie, desc=收到�
 CRONEXP=input,"15 8 * * *",tag=CRONEXP, desc=执行时间，默认每天 08:15。
 
 [Script]
-http-request ^https:\/\/user-api\.smzdm\.com\/(?:checkin|task\/list_v2)(?:[/?]|$) script-path=https://raw.githubusercontent.com/reall-1/loon-scripts/main/smzdm_loon.js?v=c3f67a33bf45, timeout=10, tag=什么值得买获取凭证, enable={CAPTURE_ENABLE}
-cron {CRONEXP} script-path=https://raw.githubusercontent.com/reall-1/loon-scripts/main/smzdm_loon.js?v=c3f67a33bf45, timeout=300, tag=什么值得买签到
+http-request ^https:\/\/user-api\.smzdm\.com\/(?:checkin|task\/list_v2)(?:[/?]|$) script-path=https://raw.githubusercontent.com/reall-1/loon-scripts/main/apps/SMZDM/smzdm_loon.js?v=c3f67a33bf45, timeout=10, tag=什么值得买获取凭证, enable={CAPTURE_ENABLE}
+cron {CRONEXP} script-path=https://raw.githubusercontent.com/reall-1/loon-scripts/main/apps/SMZDM/smzdm_loon.js?v=c3f67a33bf45, timeout=300, tag=什么值得买签到
 
 [MITM]
 hostname = user-api.smzdm.com

@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/weekly-loon.yml', 'sync-loon.py', 'Hupu-Pure.plugin']
+    paths: ['.github/workflows/weekly-loon.yml', 'tools/sync-loon.py', 'Hupu-Pure.plugin']
 permissions:
   contents: write
 concurrency:
@@ -42,11 +42,11 @@ jobs:
       - name: Validate and publish
         run: |
           set -euo pipefail
-          python -I sync-loon.py "${{ matrix.plugin }}"
+          python -I tools/sync-loon.py "${{ matrix.plugin }}"
           if [[ "${{ matrix.plugin }}" == hupu ]]; then
-            git add -- Hupu-Pure.plugin sync-hupu.json
+            git add -- Hupu-Pure.plugin apps/Hupu/sync-hupu.json
           else
-            git add -- smzdm_loon.plugin smzdm_loon.js sync-smzdm.json
+            git add -- smzdm_loon.plugin apps/SMZDM/smzdm_loon.js apps/SMZDM/sync-smzdm.json
           fi
           if git diff --cached --quiet; then exit 0; fi
           git config user.name 'github-actions[bot]'

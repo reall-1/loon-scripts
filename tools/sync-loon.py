@@ -35,7 +35,7 @@ def smzdm(files,old):
     state=parse(files)
     require(state['hashes']==old['hashes'],'Python logic changed: review before porting')
     p=Path('smzdm_loon.plugin')
-    js=Path('smzdm_loon.js')
+    js=Path('apps/SMZDM/smzdm_loon.js')
     conf,src=p.read_text(),js.read_text()
     for method,new in state['paths'].items():
         prev=old['paths'][method]
@@ -100,7 +100,7 @@ def hupu(raw,old):
 
 if __name__=='__main__':
     kind=sys.argv[1]
-    file=Path('sync-'+kind+'.json')
+    file=Path('apps') / {'hupu':'Hupu','smzdm':'SMZDM'}[kind] / ('sync-'+kind+'.json')
     old=json.loads(file.read_text())
     if kind=='hupu':
         outputs,state=hupu(Path('hu').read_text(),old)
