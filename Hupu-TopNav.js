@@ -3,15 +3,14 @@ let output = {};
 try {
   const data = JSON.parse($response.body);
   const top = data.result.topNav;
-  if (Number(data.status) === 200 && Number.isSafeInteger(Number(top.navVersion)) && Number(top.navVersion) > 0 && Array.isArray(top.navs)) {
+  if (Number(data.status) === 200 && Array.isArray(top.navs)) {
     const keep = top.navs.filter(item => !(item.type === "HOME" && (
       (Number(item.navId) === 72 && item.en === "videofeed") ||
       (Number(item.navId) === 2 && item.en === "buffer")
     )));
     if (keep.length < top.navs.length && keep.some(item => item.en === "hotRank")) {
       top.navs = keep;
-      // 让客户端刷新本地缓存，不覆盖服务器后续版本。
-      top.navVersion = Number(top.navVersion) - 1;
+      // 保留服务端导航版本，避免冷启动时版本不一致。
       output.body = JSON.stringify(data);
     }
   }
