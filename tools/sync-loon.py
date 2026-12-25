@@ -34,7 +34,7 @@ def parse(files):
 def smzdm(files,old):
     state=parse(files)
     require(state['hashes']==old['hashes'],'Python logic changed: review before porting')
-    p=Path('smzdm_loon.plugin')
+    p=Path('apps/SMZDM/smzdm_loon.plugin')
     js=Path('apps/SMZDM/smzdm_loon.js')
     conf,src=p.read_text(),js.read_text()
     for method,new in state['paths'].items():
@@ -57,7 +57,7 @@ def rules(raw):
     return [x.strip() for x in raw.splitlines() if x.strip() and not x.strip().startswith('#')]
 
 def hupu(raw,old):
-    p=Path('Hupu-Pure.plugin')
+    p=Path('apps/Hupu/Hupu-Pure.plugin')
     conf=p.read_text()
     lines=rules(raw)
     state=list(map(sha,lines))
