@@ -8,6 +8,12 @@ state = root / "upstream.json"
 refs = json.loads(state.read_text())
 repo = "MaYIHEI/paperclip"
 def get(url):
+    for i in range(3):
+        try: return download(url)
+        except OSError:
+            if i == 2: raise
+
+def download(url):
     with urlopen(url, timeout=35) as r:
         data = r.read(2500000)
     if not 100 < len(data) < 2500000 or b"<html" in data[:100].lower():
@@ -24,7 +30,7 @@ def save(path, body, markers):
         subprocess.run(["node", "--check", "-"], input=body, text=True, check=True)
     path.write_text(body)
 
-head = json.loads(get("https://api.github.com/repos/" + repo + "/commits/main"))["sha"]
+head = json.loads(get("https://api.github.com/repos/" + repo + "/git/ref/heads/main"))["object"]["sha"]
 if not re.fullmatch("[a-f0-9]{40}", head):
     raise ValueError("Invalid upstream revision")
 def source(ref, path):

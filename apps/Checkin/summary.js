@@ -153,12 +153,12 @@ function surgeArg(str) {
 function collect() {
     const enabled = ARG;
     const today = day(Date.now());
-    const res = { ok: [], cookie: [], fail: [], unused: 0, unusedNames: [] };
+    const res = { ok: [], cookie: [], fail: [], pending: [], unused: 0, unusedNames: [] };
     for (const key of keys) {
         if (enabled && own.has(key) && enabled[key.replace(/_status$/, "")] !== true) continue;
         let r;
         try { r = JSON.parse($.getdata(key) || "null"); } catch (e) { r = null; }
-        if (!r) continue;
+        if (!r) { res.pending.push(own.get(key)); continue; }
         const name = (registry[key] && registry[key].name) || r.name || own.get(key) || key;
         if (r.s === "none") { res.unused++; res.unusedNames.push(name); continue; } // 没抓过 Cookie 或没配账号,不算问题
         const reg = registry[key] || {};
@@ -172,13 +172,14 @@ function collect() {
 }
 
 function summarize() {
-    const { ok, cookie, fail, unused } = collect();
+    const { ok, cookie, fail, pending, unused, unusedNames } = collect();
     const counts = [ok.length && `✅ ${ok.length} 成功`, cookie.length && `⚠️ ${cookie.length} 需重抓`, fail.length && `❌ ${fail.length} 需检查`].filter(Boolean);
     const lines = [];
     if (cookie.length) lines.push(`需重新抓取:${cookie.map((x) => x.label).join("、")}`);
     if (fail.length) lines.push(`需检查:${fail.map((x) => `${x.label}(${x.text})`).join("、")}`);
     lines.push(...ok.map((x) => `${x.label} ${x.text}`));
-    if (unused) lines.push(`未使用 ${unused} 个`);
+    if (pending.length) lines.unshift(`暂无记录：${pending.join("、")}`);
+    if (unused) lines.push(`未配置：${unusedNames.join("、")}`);
     if (!lines.length) lines.push("暂无记录,签到脚本运行一次后会自动登记");
     lines.push(cookie.some((x) => x.clearable) ? "点这条通知看战报,可一键清除需重抓的 Cookie" : "点这条通知看战报");
     $.msg($.name, counts.join(" · "), lines.join("\n"), { openUrl: REPORT_URL });
@@ -225,6 +226,7 @@ function reportPage(clear) {
     parts.push(sec("✅ 成功", res.ok.map((x) => row(x, x.text))));
     const month = monthGains([...res.ok, ...res.cookie, ...res.fail], res.state);
     if (month.length) parts.push(`<h2>📈 本月累计${res.state.from ? `(${res.state.from} 起)` : ""}</h2><ul>${month.map(([n, t]) => `<li><div class="row"><span class="n">${esc(n)}</span><span class="t">${esc(t)}</span></div></li>`).join("")}</ul><p class="note">从每天的签到结果里取「+N 单位」这类奖励相加,一天跑多次按当天最多的算;认不出数字的脚本不列。</p>`);
+    if (res.pending.length) parts.push(`<p>暂无记录：${esc(res.pending.join("、"))}</p>`);
     if (res.unused) parts.push(`<details class="unused"><summary>未使用 ${res.unused} 个</summary><p>${esc(res.unusedNames.join("、"))}</p><p class="note">没抓过 Cookie 或没配账号的脚本。</p></details>`);
     if (!res.ok.length && !res.cookie.length && !res.fail.length) parts.push(`<p>签到脚本运行一次后会自动登记。</p>`);
     const css = `body{font:16px/1.45 -apple-system,sans-serif;margin:0;padding:20px 16px 48px;color:#1c1c1e;background:#f2f2f7}h1{font-size:28px;margin:0}h2{font-size:14px;color:#8e8e93;font-weight:600;margin:26px 6px 8px}.sub,.note{color:#8e8e93;margin:4px 2px 0;font-size:14px}ul{list-style:none;margin:0;padding:0;background:#fff;border-radius:12px;overflow:hidden}li{border-bottom:.5px solid #e5e5ea}li:last-child{border:0}summary{display:flex;align-items:flex-start;gap:12px;padding:12px 16px;list-style:none;cursor:pointer}summary::-webkit-details-marker{display:none}li summary::after{content:"›";color:#c7c7cc;font-size:20px;line-height:1;transition:transform .2s}li details[open] summary::after{transform:rotate(90deg)}.n{flex:none;white-space:nowrap;font-weight:500}.n small{display:block;font-size:12px;font-weight:400;color:#8e8e93}.row{display:flex;gap:12px;padding:12px 16px}.t{flex:1;min-width:0;text-align:right;color:#8e8e93;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}details[open] .t{visibility:hidden}dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:0;padding:0 16px 12px;font-size:14px}dt{color:#8e8e93}dd{margin:0;word-break:break-all}.full{white-space:pre-wrap;word-break:break-all;font-size:14px;margin:0 16px 12px;padding:10px 12px;border-radius:10px;background:#f2f2f7}.when{color:#8e8e93;font-size:12px;margin:-6px 16px 12px}.acts{display:flex;gap:10px;padding:0 16px 14px}.acts a,.acts button{flex:1;font:inherit;font-size:15px;padding:9px;border-radius:10px;border:0;background:#e5e5ea;color:#007aff;text-align:center;text-decoration:none}.btn{display:block;text-align:center;margin:14px 0 4px;padding:14px;border-radius:12px;background:#ff3b30;color:#fff;text-decoration:none;font-weight:600}.done{background:#e8f8ec;color:#1b7a34;padding:12px 16px;border-radius:12px;margin-bottom:16px}.unused{margin-top:26px;color:#8e8e93}.unused summary{padding:0 6px;font-size:14px;font-weight:600}.unused p{margin:8px 6px 0;font-size:14px}@media(prefers-color-scheme:dark){body{color:#f2f2f7;background:#000}ul{background:#1c1c1e}li{border-color:#38383a}.acts a,.acts button{background:#2c2c2e;color:#0a84ff}.done{background:#0f3d1c;color:#7ee29a}.full{background:#2c2c2e}}`;
