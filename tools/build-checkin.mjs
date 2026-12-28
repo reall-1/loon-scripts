@@ -36,6 +36,7 @@ function build(src) {
   cron.push(one(sm,/^cron /).replace('{CRONEXP}','{SM_CRONEXP}').replace(/script-path=[^,]+/,'script-path='+base+'smzdm.js')+', enable={smzdm}, argument=[{merge}]')
   cron.push('cron $'+'{summary_cron} then script("'+base+'summary.js", {'+ids.map(id=>'$'+'{'+id+'}').join(', ')+'}) with tag="每日签到合集", timeout=15, enable=$'+'{merge}')
   const ca=header('每日 Cookie 合集','按需开启登录信息获取，完成后可停用本插件。无定时任务。').filter(l=>l!=='[Argument]')
+  ca.splice(1,0,one(cookies,/^#!icon=https:\/\//))
   const rules=[],hosts=new Set()
   for(const id of paper.filter(x=>x!=='agentrouter')){
     const lines=cookies.filter(l=>/^(request|response) /.test(l)&&selected(l,id))

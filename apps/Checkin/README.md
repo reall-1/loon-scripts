@@ -9,6 +9,8 @@
 
 ## 来源和更新
 
+Cookie 图标来自 [MaYIHEI / pin](https://github.com/MaYIHEI/pin/blob/main/app/paperclip-cookie.png)，随上游 Cookie 插件更新。
+
 [MaYIHEI / Paperclip](https://github.com/MaYIHEI/paperclip) 提供途虎养车、QQ 音乐、小米商城、小黑盒、一点万象、拼多多、万达电影、AgentRouter 的签到和适用的 Cookie 规则，以及 WPS 的 Cookie 规则。[WPS 签到](../WPS/) 使用本仓库修复版。
 
 [起点读书](https://github.com/Yuheng0101/X/tree/main/Tasks/QDReader) 来自 Yuheng0101。[中国移动](../CMCC/) 基于 [ZenMoFiShi](https://github.com/ZenMoFiShi/Qx)，[什么值得买](../SMZDM/) 基于 [Cat-zaizai](https://github.com/Cat-zaizai/ZaiZaiCat-Checkin)。这三项的签到脚本在原脚本前增加通知合并逻辑。
