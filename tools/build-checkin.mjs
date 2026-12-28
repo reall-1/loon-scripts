@@ -140,6 +140,12 @@ async function upstream(path) {
     }catch(e){if(i===2)throw e}
   }
 }
+if (process.argv.includes('--wps-only')) {
+  const wpsScript = adaptWps(await upstream('MaYIHEI/paperclip/main/app/wps/wps.js'))
+  execFileSync(process.execPath,['--check','-'],{input:wpsScript})
+  writeFileSync('apps/WPS/wps.js',wpsScript)
+  process.exit(0)
+}
 const read=p=>readFileSync(p,'utf8')
 const paper='MaYIHEI/paperclip/main/loon/'
 const qd='Yuheng0101/X/main/Tasks/QDReader/'
@@ -178,6 +184,3 @@ function adaptWps(source) {
   return result
 }
 
-const wpsScript = adaptWps(await upstream('MaYIHEI/paperclip/main/app/wps/wps.js'))
-execFileSync(process.execPath,['--check','-'],{input:wpsScript})
-writeFileSync('apps/WPS/wps.js',wpsScript)

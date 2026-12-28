@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['tools/build-checkin.mjs', '.github/workflows/checkin.yml', 'apps/CMCC/**', 'apps/SMZDM/**', 'apps/WPS/**']
+    paths: ['tools/build-checkin.mjs', 'tools/sync-loon.py', '.github/workflows/checkin.yml', 'apps/CMCC/**', 'apps/SMZDM/**', 'apps/WPS/**']
 permissions:
   contents: write
 concurrency: checkin-sync
@@ -13,16 +13,66 @@ jobs:
   sync:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 16
     steps:
       - uses: actions/checkout@v4
         with:
           ref: main
-      - run: node tools/build-checkin.mjs
-      - run: |
-          git add apps/WPS/wps.js apps/Checkin/{Checkin.plugin,Cookie.plugin,summary.js,mobile.js,smzdm.js,qd.js}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 中国移动 · 检查 QX 原脚本并转换
+        id: cmcc
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          curl -fsS --retry 2 --max-time 40 --max-filesize 500000 https://raw.githubusercontent.com/ZenmoFeiShi/Qx/main/cmcc_sign.js -o "$RUNNER_TEMP/cmcc.txt"
+          node apps/CMCC/sync-cmcc.mjs "$RUNNER_TEMP/cmcc.txt"
+          node --check apps/CMCC/cmcc_sign.js
+      - name: 什么值得买 · 检查 Python 任务和接口
+        id: smzdm
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          for item in api/api api/sign_calculator sign_daily_task/main sign_daily_task/service; do
+            curl -fsS --retry 2 --max-time 40 --max-filesize 500000 "https://raw.githubusercontent.com/Cat-zaizai/ZaiZaiCat-Checkin/main/script/smzdm/$item.py" -o "${item##*/}.py"
+          done
+          python -I tools/sync-loon.py smzdm
+      - name: WPS · 保留每日签到修复并验证七天大奖
+        id: wps
+        continue-on-error: true
+        run: node tools/build-checkin.mjs --wps-only
+      - name: 签到和 Cookie · 同步 Paperclip 与起点并测试汇总
+        id: bundle
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          if [[ '${{ steps.cmcc.outcome }}' != success ]]; then
+            git restore -- apps/CMCC/cmcc_sign.js apps/CMCC/cmcc-sign-config.plugin
+          fi
+          if [[ '${{ steps.smzdm.outcome }}' != success ]]; then
+            git restore -- apps/SMZDM/smzdm_loon.js apps/SMZDM/smzdm_loon.plugin apps/SMZDM/sync-smzdm.json
+          fi
+          node tools/build-checkin.mjs
+      - name: 发布已通过校验的更新
+        run: |
+          set -euo pipefail
+          if [[ '${{ steps.wps.outcome }}' == success ]]; then git add apps/WPS/wps.js; fi
+          if [[ '${{ steps.bundle.outcome }}' == success ]]; then
+            git add apps/CMCC/{cmcc_sign.js,cmcc-sign-config.plugin} apps/SMZDM/{smzdm_loon.js,smzdm_loon.plugin,sync-smzdm.json}
+            git add apps/Checkin/{Checkin.plugin,Cookie.plugin,summary.js,mobile.js,smzdm.js,qd.js}
+          fi
           if git diff --cached --quiet; then exit 0; fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git commit -m '同步签到与 Cookie 规则，保留独立开关和通知明细'
           git push origin HEAD:main
+      - name: 标记未能同步的来源
+        if: always()
+        run: |
+          failed=0
+          for pair in "CMCC:${{ steps.cmcc.outcome }}" "SMZDM:${{ steps.smzdm.outcome }}" "WPS:${{ steps.wps.outcome }}" "Checkin:${{ steps.bundle.outcome }}"; do
+            echo "$pair" >> "$GITHUB_STEP_SUMMARY"
+            if [[ "$pair" != *:success ]]; then echo "::error::$pair"; failed=1; fi
+          done
+          exit "$failed"
