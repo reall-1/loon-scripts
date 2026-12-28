@@ -37,4 +37,4 @@
 - [MaYIHEI / WPS](https://github.com/MaYIHEI/paperclip/tree/main/app/wps) 为原作者项目。此处调用[本仓库修复版](../WPS/wps.js)，仅保留一份定时任务。
 - [ZenMoFiShi / Qx](https://github.com/ZenMoFiShi/Qx/blob/main/cmcc_sign.js) 为中国移动原脚本。此处调用[本仓库 Loon 适配版](../CMCC/cmcc_sign.js)，[定时任务](mobile.js)加入汇总支持。
 
-本仓库负责筛选、去重和 Loon 配置整合。三份适配脚本由本仓库维护，不自动跟随上游。上游脚本更新后行为可能变化，导入前可通过 [Checkin.plugin](Checkin.plugin) 查看完整引用。
+本仓库负责筛选、去重和 Loon 配置整合。每天北京时间 04:23 检查选中的八项定时规则、汇总脚本、WPS 和起点，并从仓库的移动适配版重新生成通知脚本。移动源脚本沿用每周同步。发生合并冲突或校验失败时不发布，详见 [同步记录](https://github.com/reall-1/loon-scripts/actions/workflows/checkin.yml)。上游脚本更新后行为可能变化，导入前可通过 [Checkin.plugin](Checkin.plugin) 查看完整引用。

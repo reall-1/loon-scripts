@@ -1,0 +1,28 @@
+name: 每日签到合集同步
+on:
+  schedule:
+    - cron: '23 20 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['tools/sync-checkin.py', '.github/workflows/checkin.yml', 'apps/CMCC/cmcc_sign.js']
+permissions:
+  contents: write
+concurrency: sync-checkin
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: python3 -I tools/sync-checkin.py
+      - run: |
+          git add apps/Checkin/{Checkin.plugin,summary.js,mobile.js,qd.js,upstream.json} apps/WPS/wps.js
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m '每日签到合集：同步上游任务及通知适配'
+          git push origin HEAD:main
