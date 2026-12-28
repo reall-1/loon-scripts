@@ -15,4 +15,4 @@
 
 [起点读书](https://github.com/Yuheng0101/X/tree/main/Tasks/QDReader) 来自 Yuheng0101。[中国移动](../CMCC/) 基于 [ZenMoFiShi](https://github.com/ZenMoFiShi/Qx)，[什么值得买](../SMZDM/) 基于 [Cat-zaizai](https://github.com/Cat-zaizai/ZaiZaiCat-Checkin)。这三项的签到脚本在原脚本前增加通知合并逻辑。
 
-[自动同步](https://github.com/reall-1/loon-scripts/actions/workflows/checkin.yml) 每天北京时间 04:23 检查上游配置和起点脚本。直连脚本在 Loon 刷新时更新。移动、什么值得买读取本仓库同步版，WPS 跟随本仓库修复版。校验失败保留上一版。
+[自动同步](https://github.com/reall-1/loon-scripts/actions/workflows/checkin.yml) 每天北京时间 04:23 检查上游配置和起点脚本。直连脚本在 Loon 刷新时更新。移动、什么值得买读取本仓库同步版，WPS 每日同步 [MaYIHEI 原脚本](https://github.com/MaYIHEI/paperclip/tree/main/app/wps)，保留本仓库的用户 ID 精度修复，并校验七天大奖领取逻辑。若上游改动使补丁无法匹配，停止发布并保留原脚本。校验失败保留上一版。

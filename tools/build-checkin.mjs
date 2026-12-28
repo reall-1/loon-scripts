@@ -156,3 +156,28 @@ for(const [name,body] of Object.entries(files)){
   if(name.endsWith('.js'))execFileSync(process.execPath,['--check','-'],{input:body})
   writeFileSync('apps/Checkin/'+name,body)
 }
+
+// MaYIHEI/paperclip WPS: preserve the decimal user ID without rounding.
+function adaptWps(source) {
+  const start = '// ============ 任务:每日签到'
+  const end = '// ============ 任务:福利中心通用'
+  const i = source.indexOf(start), j = source.indexOf(end)
+  if (i < 0 || j <= i) throw Error('WPS daily task changed')
+  let daily = source.slice(i,j)
+  const original = "        const plain = JSON.stringify({ user_id: Number(uid), platform: 32 }); // user_id 必须是数字(列表里存的是字符串);32 = iPhone(平台位码,公开常量)"
+  const patch = "        // Keep account keys as strings. Emit the exact decimal ID as a JSON number only here.\n        if (!/^[1-9][0-9]*$/.test(String(uid))) throw new Error(\"签到用户 ID 格式异常\");\n        const plain = `{\"user_id\":${uid},\"platform\":32}`; // 32 = iPhone(平台位码,公开常量)"
+  const anchor = "            if (st.e !== \"✅\") debug(`${tag} 响应: ${r.body.slice(0, 300)}`);"
+  const log = "            if (st.e !== \"✅\" && j && /cannot unmarshal/.test(j.ext_msg || j.msg)) $.log(`[WPS] 每日签到: ${String(j.ext_msg || j.msg).slice(0, 240)}`);"
+  if (daily.split(original).length !== 2 || daily.split(anchor).length !== 2)
+    throw Error('WPS daily ID patch needs review')
+  daily = daily.replace(original,()=>patch).replace(anchor,()=>log+'\n'+anchor)
+  const result = source.slice(0,i)+daily+source.slice(j)
+  for (const mark of [patch, 'await claimBig(fc)', 'big_prize_status === 1', 'act("receive"', 'todayRec.has_big_prize', 'sign_series_id', 'wps_status', 'wps_detail', '$.merge']) {
+    if (!result.includes(mark)) throw Error('WPS compatibility check failed: '+mark)
+  }
+  return result
+}
+
+const wpsScript = adaptWps(await upstream('MaYIHEI/paperclip/main/app/wps/wps.js'))
+execFileSync(process.execPath,['--check','-'],{input:wpsScript})
+writeFileSync('apps/WPS/wps.js',wpsScript)
