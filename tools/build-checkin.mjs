@@ -35,25 +35,26 @@ function build(src) {
   cron.push(one(qd,/^cron /).replace(/script-path=[^,]+/,'script-path='+base+'qd.js').replace('argument=[','enable={qd}, argument=[').replace(/\]$/,',{merge}]'))
   cron.push(one(sm,/^cron /).replace('{CRONEXP}','{SM_CRONEXP}').replace(/script-path=[^,]+/,'script-path='+base+'smzdm.js')+', enable={smzdm}, argument=[{merge}]')
   cron.push('cron $'+'{summary_cron} then script("'+base+'summary.js", {'+ids.map(id=>'$'+'{'+id+'}').join(', ')+'}) with tag="每日签到合集", timeout=15, enable=$'+'{merge}')
-  const ca=header('每日 Cookie 合集','按需开启登录信息获取，完成后可停用本插件。无定时任务。')
+  const ca=header('每日 Cookie 合集','按需开启登录信息获取，完成后可停用本插件。无定时任务。').filter(l=>l!=='[Argument]')
   const rules=[],hosts=new Set()
   for(const id of paper.filter(x=>x!=='agentrouter')){
     const lines=cookies.filter(l=>/^(request|response) /.test(l)&&selected(l,id))
     assert(lines.length>0,id+' cookie')
-    ca.push(id+' = switch,true,tag=【'+names[id]+'】获取 Cookie')
     for(const line of lines){
       const host=line.split('://').length && line.replaceAll('\\','').match(/https?\??:\/\/([\w.-]+)\//)
       assert(host&&host[1].includes('.')&&!line.includes('enable='),id+' host')
       hosts.add(host[1])
-      rules.push(line+', enable=$'+'{'+id+'}')
+      rules.push(line)
     }
   }
-  ca.push(option(one(mobile,/^capture\s*=/),'mobile'),option(one(qd,/^CAPTURE_ENABLE=/),'qd'),option(one(qd,/^QDREADER_DEBUG=/),'qd'),option(one(sm,/^CAPTURE_ENABLE=/),'smzdm').replace(/^CAPTURE_ENABLE/,'SM_CAPTURE_ENABLE'))
-  rules.push(...mobile.filter(l=>/^(request|response) /.test(l)),one(qd,/^http-response /),one(sm,/^http-request /).replace('{CAPTURE_ENABLE}','{SM_CAPTURE_ENABLE}'))
+  rules.push(...mobile.filter(l=>/^(request|response) /.test(l)).map(l=>l.replace('with enable=${capture}, ', 'with ')),
+    one(qd,/^http-response /).split(', enable=')[0],
+    one(sm,/^http-request /).split(', enable=')[0])
   for(const lines of [mobile,sm,qd])for(const h of one(lines,/^hostname\s*=/).split('=')[1].split(','))hosts.add(h.trim())
   const format=(a,b)=>[...a,'','[Script]',...b,''].join('\n').replace(/\?v=[0-9a-f]+(?=[",])/g,'')
   const plugin=format(args,cron),cookie=format(ca,rules)+'\n[MITM]\nhostname = '+[...hosts].join(', ')+'\n'
   assert(!/report|1\.1\.1\.1|\[MITM\]|^http-|^request |^response /m.test(plugin)&&!/^cron /m.test(cookie),'mixed rules')
+  assert(!/\[Argument\]|enable=|argument=|DEBUG|switch,|^cron /im.test(cookie),'unexpected Cookie options')
   for(const x of [plugin,cookie]){
     const declared=x.split('[Script]')[0].split('\n').map(l=>l.match(/^(\w+)\s*=/)?.[1]).filter(Boolean)
     assert(declared.length===new Set(declared).size,'duplicate option')
