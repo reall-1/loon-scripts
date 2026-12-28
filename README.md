@@ -4,6 +4,8 @@
 
 | 应用 | 功能 | 订阅与规则 |
 | --- | --- | --- |
+| [每日签到合集](apps/Checkin/) | 独立定时签到与统一通知 | [复制订阅链接](https://raw.githubusercontent.com/reall-1/loon-scripts/main/apps/Checkin/Checkin.plugin) |
+| [每日 Cookie 合集](apps/Checkin/) | 按应用获取登录信息 | [复制订阅链接](https://raw.githubusercontent.com/reall-1/loon-scripts/main/apps/Checkin/Cookie.plugin) |
 | [中国移动](apps/CMCC/) | 获取签到凭证并按计划领取签到奖励 | [复制订阅链接](https://raw.githubusercontent.com/reall-1/loon-scripts/main/apps/CMCC/cmcc-sign-config.plugin) |
 | [什么值得买](apps/SMZDM/) | 定时签到、浏览内容并领取任务奖励 | [复制订阅链接](https://raw.githubusercontent.com/reall-1/loon-scripts/main/apps/SMZDM/smzdm_loon.plugin) |
 | [虎扑](apps/Hupu/) | 隐藏视频与综合栏目，过滤开屏和信息流推广 | [复制订阅链接](https://raw.githubusercontent.com/reall-1/loon-scripts/main/apps/Hupu/Hupu-Pure.plugin) |

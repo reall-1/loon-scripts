@@ -1,0 +1,28 @@
+name: 同步签到和 Cookie 合集
+on:
+  schedule:
+    - cron: '23 20 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['tools/build-checkin.mjs', '.github/workflows/checkin.yml', 'apps/CMCC/**', 'apps/SMZDM/**', 'apps/WPS/**']
+permissions:
+  contents: write
+concurrency: checkin-sync
+jobs:
+  sync:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: node tools/build-checkin.mjs
+      - run: |
+          git add apps/Checkin/{Checkin.plugin,Cookie.plugin,summary.js,mobile.js,smzdm.js,qd.js}
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m '同步签到与 Cookie 规则，保留独立开关和通知明细'
+          git push origin HEAD:main
