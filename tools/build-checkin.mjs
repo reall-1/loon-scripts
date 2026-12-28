@@ -16,6 +16,7 @@ function build(src) {
     '# ZenMoFiShi https://github.com/ZenMoFiShi/Qx · Cat-zaizai https://github.com/Cat-zaizai/ZaiZaiCat-Checkin',
     '# reall-1 https://github.com/reall-1/loon-scripts','', '[Argument]']
   const args=header('每日签到合集','每天一条汇总通知，保留原签到明细。启用前停用同名独立任务。')
+  args.splice(1,0,one(check,/^#!icon=https:\/\//))
   args.push(one(check,/^merge\s*=/),one(check,/^summary_cron\s*=/))
   for(const id of paper) args.push(one(check,new RegExp('^'+id+'\\s*=')))
   const option=(l,id)=>l.replace('tag=','tag=【'+names[id]+'】')

@@ -1,4 +1,5 @@
 #!name=每日签到合集
+#!icon=https://raw.githubusercontent.com/MaYIHEI/pin/refs/heads/main/app/paperclip-checkin.png
 #!author=reall-1
 #!desc=每天一条汇总通知，保留原签到明细。启用前停用同名独立任务。
 # MaYIHEI https://github.com/MaYIHEI/paperclip
