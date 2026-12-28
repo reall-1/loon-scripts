@@ -1,0 +1,68 @@
+#!name=每日签到合集
+#!version=1.0.0
+#!loon_version=3.5.1(983)
+#!homepage=https://github.com/reall-1/loon-scripts/tree/main/apps/Checkin
+#!icon=https://raw.githubusercontent.com/MaYIHEI/pin/refs/heads/main/app/paperclip-checkin.png
+#!author=MaYIHEI / Yuheng0101 / ZenMoFiShi / reall-1
+#!desc=共11项。Paperclip 与 WPS 可汇总通知，起点和中国移动单独通知。启用前请停用对应旧任务，避免重复签到。
+
+# 合集编排：reall-1/loon-scripts
+# 任务、汇总与战报：MaYIHEI/paperclip，图标：MaYIHEI/pin
+# https://github.com/MaYIHEI/paperclip/tree/main/loon/paperclip-checkin
+# 起点读书：Yuheng0101/X，https://github.com/Yuheng0101/X/tree/main/Tasks/QDReader
+# WPS：MaYIHEI 原作，本仓库修复版。中国移动：ZenMoFiShi/Qx 原作，本仓库 Loon 适配版。
+# https://github.com/ZenMoFiShi/Qx/blob/main/cmcc_sign.js
+
+[Argument]
+merge = switch,true,tag=【统一通知】每天一条汇总,desc=打开后各脚本不再单独弹通知，到汇总时间发一条汇总；关闭则各自通知
+summary_cron = input,"30 11 * * *",type=string,tag=【统一通知】汇总时间,desc=cron 写法「分 时 * * *」：默认 30 11 * * * 是每天 11:30，改成 0 21 * * * 就是每天 21:00。建议不早于 10:30，那时大部分脚本已签完；写错了汇总不会运行，签到不受影响
+agentrouter = switch,true,tag=【AgentRouter】签到
+pinduoduo = switch,true,tag=【拼多多】百亿补贴打卡
+qqmusic = switch,true,tag=【QQ 音乐】签到与任务
+tuhu = switch,true,tag=【途虎养车】签到
+wanda = switch,true,tag=【万达电影】签到
+wps = switch,true,tag=【WPS】签到与福利
+heybox = switch,true,tag=【小黑盒】签到
+mishop = switch,true,tag=【小米商城】签到
+newmixc = switch,true,tag=【一点万象】签到,desc=多个账号：在 App 里换账号登录后各抓一次 Cookie，签到时挨个签
+mobile = switch,true,tag=【中国移动】签到
+capture = switch,false,type=boolean,tag=【中国移动】获取Cookie,desc=关闭后停止捕获登录信息并保留已保存的 Cookie
+schedule = input,"5 8 * * *",type=string,tag=【中国移动】执行时间,desc=按分 时 日 月 周填写。每天 07:30 填 30 7 * * *
+qd = switch,true,tag=【起点读书】签到
+CAPTURE_ENABLE=switch,"false","true",tag=【起点读书】是否开启抓取重写, desc=是否开启抓取重写
+CRONEXP=input,"11 2 * * *",tag=【起点读书】CRONEXP, desc=默认每天2点11分执行, 建议自行配置。
+QDREADER_DEBUG=switch,"false","true",tag=【起点读书】是否开启调试模式, desc=是否开启调试模式
+TIMEOUT=input,60,tag=【起点读书】脚本执行超时时间, 默认60秒, desc=TIMEOUT
+QDREADER_ADV_JOB_ENABLE=switch,"false","true",tag=【起点读书】激励任务, desc=开启后执行激励碎片任务
+QDREADER_EXTRA_ADV_JOB_ENABLE=switch,"false","true",tag=【起点读书】每日任务, desc=开启后执行每日广告任务
+QDREADER_LOTTERY_ENABLE=switch,"false","true",tag=【起点读书】每日抽奖, desc=开启后执行每日抽奖
+QDREADER_WEEKLY_EXCHANGE_ENABLE=switch,"false","true",tag=【起点读书】每周兑换, desc=开启后周日自动兑换章节卡
+QDREADER_CHAPTER_CARD_ENABLE=switch,"false","true",tag=【起点读书】章节卡片, desc=开启后查询章节卡信息
+QDREADER_MESSAGE_BOX_ENABLE=switch,"false","true",tag=【起点读书】大咖荐书, desc=开启后处理大咖荐书消息
+
+[Script]
+cron ${summary_cron} then script("https://raw.githubusercontent.com/MaYIHEI/paperclip/refs/heads/main/app/summary/summary.js", {${agentrouter}, ${qqmusic}, ${tuhu}, ${wanda}, ${heybox}, ${mishop}, ${newmixc}, ${wps}, ${pinduoduo}}) with tag="签到汇总", img_url="https://raw.githubusercontent.com/MaYIHEI/pin/refs/heads/main/app/paperclip-checkin.png", timeout=60, enable=${merge}
+request if ${url} ~= /^http:\/\/1\.1\.1\.1\/checkin\/report(\?|$)/i then script("https://raw.githubusercontent.com/MaYIHEI/paperclip/refs/heads/main/app/summary/summary.js", {${agentrouter}, ${qqmusic}, ${tuhu}, ${wanda}, ${heybox}, ${mishop}, ${newmixc}, ${wps}, ${pinduoduo}}) with tag="签到战报", img_url="https://raw.githubusercontent.com/MaYIHEI/pin/refs/heads/main/app/paperclip-checkin.png", timeout=10
+cron "0 9 * * *" then script("https://raw.githubusercontent.com/MaYIHEI/paperclip/refs/heads/main/app/agentrouter/agentrouter.js", {${merge}}) with tag="AgentRouter 签到", img_url="https://raw.githubusercontent.com/MaYIHEI/paperclip/refs/heads/main/app/agentrouter/icon.png", timeout=300, enable=${agentrouter}
+cron "30 7 * * *" then script("https://raw.githubusercontent.com/MaYIHEI/paperclip/refs/heads/main/app/qqmusic/qqmusic.js", {${merge}}) with tag="QQ 音乐每日任务", img_url="https://raw.githubusercontent.com/MaYIHEI/pin/refs/heads/main/app/qqmusic.png", enable=${qqmusic}
+cron "* 9-10 * * *" then script("https://raw.githubusercontent.com/MaYIHEI/paperclip/refs/heads/main/app/qqmusic/qqmusic.js", {${merge}}) with tag="QQ 音乐定时金币", img_url="https://raw.githubusercontent.com/MaYIHEI/pin/refs/heads/main/app/qqmusic.png", enable=${qqmusic}
+cron "5 0,8,12,16,20,22 * * *" then script("https://raw.githubusercontent.com/MaYIHEI/paperclip/refs/heads/main/app/qqmusic/qqmusic.js", {${merge}}) with tag="QQ 音乐红包雨", img_url="https://raw.githubusercontent.com/MaYIHEI/pin/refs/heads/main/app/qqmusic.png", enable=${qqmusic}
+cron "40 8 * * *" then script("https://raw.githubusercontent.com/MaYIHEI/paperclip/refs/heads/main/app/pinduoduo/pinduoduo.js", {${merge}}) with tag="拼多多签到", img_url="https://raw.githubusercontent.com/MaYIHEI/pin/refs/heads/main/app/pinduoduo.png", enable=${pinduoduo}
+cron "17 7 * * *" then script("https://raw.githubusercontent.com/MaYIHEI/paperclip/refs/heads/main/miniprogram/tuhu/tuhu.js", {${merge}}) with tag="途虎养车签到", img_url="https://raw.githubusercontent.com/MaYIHEI/pin/refs/heads/main/app/tuhu.png", enable=${tuhu}
+cron "20 9 * * *" then script("https://raw.githubusercontent.com/MaYIHEI/paperclip/refs/heads/main/app/wanda/wanda.js", {${merge}}) with tag="万达电影签到", img_url="https://raw.githubusercontent.com/MaYIHEI/pin/refs/heads/main/app/wanda.png", enable=${wanda}
+cron "0 10 * * *" then script("https://raw.githubusercontent.com/reall-1/loon-scripts/main/apps/WPS/wps.js", {${merge}}) with tag="WPS 签到与福利", img_url="https://raw.githubusercontent.com/MaYIHEI/pin/refs/heads/main/app/wps.png", timeout=300, enable=${wps}
+cron "20 8 * * *" then script("https://raw.githubusercontent.com/MaYIHEI/paperclip/refs/heads/main/app/heybox/heybox.js", {${merge}}) with tag="小黑盒签到", img_url="https://raw.githubusercontent.com/MaYIHEI/pin/refs/heads/main/app/heybox.png", enable=${heybox}
+cron "15 8 * * *" then script("https://raw.githubusercontent.com/MaYIHEI/paperclip/refs/heads/main/app/mishop/mishop.js", {${merge}}) with tag="小米商城签到", img_url="https://raw.githubusercontent.com/MaYIHEI/pin/refs/heads/main/app/mishop.png", enable=${mishop}
+cron "37 8 * * *" then script("https://raw.githubusercontent.com/MaYIHEI/paperclip/refs/heads/main/app/newmixc/newmixc.js", {${merge}}) with tag="一点万象签到", img_url="https://raw.githubusercontent.com/MaYIHEI/pin/refs/heads/main/app/newmixc.png", enable=${newmixc}
+request if ${url} ~= /^https:\/\/wx\.10086\.cn\/qwhdhub\/api\/mark\// then script("https://raw.githubusercontent.com/reall-1/loon-scripts/main/apps/CMCC/cmcc_sign.js") with enable=${capture}, requires_body=false, timeout=15, tag="移动签到请求"
+response if ${url} ~= /^https:\/\/wx\.10086\.cn\/qwhdhub\/qwhdmark\// then script("https://raw.githubusercontent.com/reall-1/loon-scripts/main/apps/CMCC/cmcc_sign.js") with enable=${capture}, requires_body=false, timeout=15, tag="移动活动响应"
+request if ${url} ~= /^https:\/\/wx\.10086\.cn\/qwhdsso\/appTokenLogin/ then script("https://raw.githubusercontent.com/reall-1/loon-scripts/main/apps/CMCC/cmcc_sign.js") with enable=${capture}, requires_body=true, timeout=15, tag="移动登录请求"
+response if ${url} ~= /^https:\/\/wx\.10086\.cn\/qwhdsso\/appTokenLogin/ then script("https://raw.githubusercontent.com/reall-1/loon-scripts/main/apps/CMCC/cmcc_sign.js") with enable=${capture}, requires_body=true, timeout=15, tag="移动登录响应"
+request if ${url} ~= /^https:\/\/client\.app\.coc\.10086\.cn\/biz-orange\/LN\/.+autoLogin/ then script("https://raw.githubusercontent.com/reall-1/loon-scripts/main/apps/CMCC/cmcc_sign.js") with enable=${capture}, requires_body=true, timeout=15, tag="移动自动登录请求"
+response if ${url} ~= /^https:\/\/client\.app\.coc\.10086\.cn\/biz-orange\/LN\/.+autoLogin/ then script("https://raw.githubusercontent.com/reall-1/loon-scripts/main/apps/CMCC/cmcc_sign.js") with enable=${capture}, requires_body=true, timeout=15, tag="移动自动登录响应"
+cron ${schedule} then script("https://raw.githubusercontent.com/reall-1/loon-scripts/main/apps/CMCC/cmcc_sign.js") with enable=${mobile}, timeout=120, tag="中国移动签到"
+http-response ^https?:\/\/h5\.if\.qidian\.com\/argus\/api\/v1\/user\/getlogininfo script-path=https://raw.githubusercontent.com/Yuheng0101/X/main/Tasks/QDReader/qdreader.js, requires-body=1, tag=起点读书获取Cookie, enable={CAPTURE_ENABLE}, argument=[{QDREADER_DEBUG}]
+cron {CRONEXP} script-path=https://raw.githubusercontent.com/Yuheng0101/X/main/Tasks/QDReader/qdreader.js, timeout={TIMEOUT}, tag=起点读书自动签到, enable={qd}, argument=[{QDREADER_DEBUG},{QDREADER_ADV_JOB_ENABLE},{QDREADER_EXTRA_ADV_JOB_ENABLE},{QDREADER_LOTTERY_ENABLE},{QDREADER_WEEKLY_EXCHANGE_ENABLE},{QDREADER_CHAPTER_CARD_ENABLE},{QDREADER_MESSAGE_BOX_ENABLE}]
+
+[MITM]
+hostname = wx.10086.cn, client.app.coc.10086.cn, h5.if.qidian.com
