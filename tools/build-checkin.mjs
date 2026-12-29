@@ -1,7 +1,7 @@
 import {readFileSync,writeFileSync} from 'node:fs'
 import {execFileSync} from 'node:child_process'
 
-function build(src) {
+async function build(src) {
   const base = 'https://raw.githubusercontent.com/reall-1/loon-scripts/main/apps/Checkin/'
   const [mobile,wps,sm,qd,cookies,check] = src.slice(0,6).map(x=>x.replace(/\r/g,'').split('\n'))
   const names = {qd:'起点读书',tuhu:'途虎养车',qqmusic:'QQ 音乐',mobile:'中国移动',mishop:'小米商城',smzdm:'什么值得买',heybox:'小黑盒',newmixc:'一点万象',pinduoduo:'拼多多',agentrouter:'AgentRouter',wanda:'万达电影',wps:'WPS'}
@@ -15,9 +15,9 @@ function build(src) {
     '# Yuheng0101 https://github.com/Yuheng0101/X/tree/main/Tasks/QDReader',
     '# ZenMoFiShi https://github.com/ZenMoFiShi/Qx · Cat-zaizai https://github.com/Cat-zaizai/ZaiZaiCat-Checkin',
     '# reall-1 https://github.com/reall-1/loon-scripts','', '[Argument]']
-  const args=header('每日签到合集','每天一条汇总通知，保留原签到明细。启用前停用同名独立任务。')
+  const args=header('每日签到合集','v2.0 强制静默签到，每天一条汇总通知，保留原签到明细。启用前停用同名独立任务。')
   args.splice(1,0,one(check,/^#!icon=https:\/\//))
-  args.push(one(check,/^merge\s*=/),one(check,/^summary_cron\s*=/))
+  args.push(one(check,/^summary_cron\s*=/))
   for(const id of paper) args.push(one(check,new RegExp('^'+id+'\\s*=')))
   const option=(l,id)=>l.replace('tag=','tag=【'+names[id]+'】')
   args.push(toggle('mobile'),option(one(mobile,/^schedule\s*=/),'mobile'),toggle('qd'))
@@ -35,7 +35,7 @@ function build(src) {
   cron.push(addMerge(one(mobile,/^cron /).replace(/https:[^"]+/,base+'mobile.js'))+', enable=$'+'{mobile}')
   cron.push(one(qd,/^cron /).replace(/script-path=[^,]+/,'script-path='+base+'qd.js').replace('argument=[','enable={qd}, argument=[').replace(/\]$/,',{merge}]'))
   cron.push(one(sm,/^cron /).replace('{CRONEXP}','{SM_CRONEXP}').replace(/script-path=[^,]+/,'script-path='+base+'smzdm.js')+', enable={smzdm}, argument=[{merge}]')
-  cron.push('cron $'+'{summary_cron} then script("'+base+'summary.js", {'+ids.map(id=>'$'+'{'+id+'}').join(', ')+'}) with tag="每日签到合集", timeout=15, enable=$'+'{merge}')
+  cron.push('cron $'+'{summary_cron} then script("'+base+'summary.js", {'+ids.map(id=>'$'+'{'+id+'}').join(', ')+'}) with tag="每日签到合集", timeout=15')
   const ca=header('每日 Cookie 合集','按需开启登录信息获取，完成后可停用本插件。无定时任务。').filter(l=>l!=='[Argument]')
   ca.splice(1,0,one(cookies,/^#!icon=https:\/\//))
   const rules=[],hosts=new Set()
@@ -54,7 +54,19 @@ function build(src) {
     one(sm,/^http-request /).split(', enable=')[0])
   for(const lines of [mobile,sm,qd])for(const h of one(lines,/^hostname\s*=/).split('=')[1].split(','))hosts.add(h.trim())
   const format=(a,b)=>[...a,'','[Script]',...b,''].join('\n').replace(/\?v=[0-9a-f]+(?=[",])/g,'')
-  const plugin=format(args,cron),cookie=format(ca,rules)+'\n[MITM]\nhostname = '+[...hosts].join(', ')+'\n'
+  const tasks={}
+  const quiet=cron.map(line=>{
+    const id=paper.find(k=>line.includes('enable=$'+'{'+k+'}'))
+    if(id){
+      const url=line.match(/script\("([^"]+)"/)[1]
+      if(tasks[id] && tasks[id]!==url)throw Error('unexpected script '+id)
+      tasks[id]=url
+      line=line.replace(url,base+id+'.js')
+    }
+    return line.replace(', {$'+'{merge}}','').replace(',{merge}]',']').replace(', argument=[{merge}]','')
+      .replace(base,base.replace('/main/', '/refs/heads/main/'))
+  })
+  const plugin=format(args,quiet),cookie=format(ca,rules)+'\n[MITM]\nhostname = '+[...hosts].join(', ')+'\n'
   assert(!/report|1\.1\.1\.1|\[MITM\]|^http-|^request |^response /m.test(plugin)&&!/^cron /m.test(cookie),'mixed rules')
   assert(!/\[Argument\]|enable=|argument=|DEBUG|switch,|^cron /im.test(cookie),'unexpected Cookie options')
   for(const x of [plugin,cookie]){
@@ -62,40 +74,35 @@ function build(src) {
     assert(declared.length===new Set(declared).size,'duplicate option')
     for(const k of declared)assert(x.split('[Script]')[1].includes('{'+k+'}'),'unused '+k)
   }
-  function intercept(key) {
-    let merge=false
-    if(key==='mobile'){
-      merge=!!($argument && ($argument.merge===true||$argument.merge==='true'))
-    }else{
-      const value=$argument, parts=Array.isArray(value)?value.slice():String(value).replace(/^\s*\[|\]\s*$/g,'').split(',')
-      if(parts.length!==(key==='qd'?8:1))return
-      merge=/^(true|1)$/i.test(String(parts.pop()).replace(/["'\s]/g,''))
-      if(key==='qd')$argument=Array.isArray(value)?parts:'['+parts.join(',')+']'
-    }
-    if(!merge)return
-    const original=$notification.post, notices=[]
-    $notification.post=function(title,subtitle,body){
-      const message=[title,subtitle,body].filter(Boolean).join('\n')
-      notices.push(message)
-      try {
+  function capture(key) {
+    const notices=[]
+    function post(title,subtitle,body){
+      const text=[title,subtitle,body].filter(Boolean).join('\n')
+      if(!text)return
+      notices.push(text)
+      try{
         if($persistentStore.write(JSON.stringify({t:Date.now(),text:notices.join('\n\n')}),'daily_'+key+'_notice')!==false)return
-      } catch (_) {}
-      return original.apply($notification,arguments)
+      }catch(_){}
+      console.log('签到汇总保存失败 '+key)
     }
+    try{$notification.post=post}catch(_){}
+    try{if(typeof $notify==='function')$notify=post}catch(_){}
+    return post
   }
   function summary(names) {
     const get=k=>{try{return JSON.parse($persistentStore.read(k)||'null')}catch(_){return null}}
     const lines=[],now=new Date()
     const day=t=>new Date(t).toDateString()
     for(const [key,label] of Object.entries(names)){
-      if($argument[key]!==true&&$argument[key]!=='true')continue
+      if(!/^(true|1)$/i.test(String($argument[key])))continue
       const local=['qd','mobile','smzdm'].includes(key)
       const notice=local?get('daily_'+key+'_notice'):null
-      const fresh=notice?.text?.trim()?notice:null
-      const state=fresh?null:get(key+'_status')
-      let detail=fresh||get(key+'_detail')
+      const state=get(key+'_status')
+      let detail=get(key+'_detail')
+      const fresh=notice?.text?.trim()&&notice.t>=Math.max(state?.t||0,detail?.t||0)?notice:null
       if(state&&detail&&detail.prev&&detail.r>state.t)detail=detail.prev
       if(state&&detail&&Math.abs(state.t-detail.t)>600000)detail=null
+      if(fresh)detail=fresh
       const time=detail?.t||state?.t
       const stamp=time&&day(time)!==day(now)?'（'+new Date(time).toLocaleDateString()+'）':''
       const body=detail?.text||[state?.msg,state?.asset].filter(Boolean).join('\n')||(state?.s==='none'?'未配置账号':'暂无记录')
@@ -106,23 +113,30 @@ function build(src) {
     $notification.post('每日签到合集',lines.length+' 项签到结果',text)
     $done()
   }
-  const wrap=(id,author,source)=>'// '+author+' · reall-1 仅合并通知，原脚本见 README.md\n;('+intercept.toString()+')("'+id+'");\n'+source
+  const wrap=(id,author,source)=>'// '+author+' · reall-1 静默定时任务\n;(function($notification,$notify,$argument){\n'+source+'\n}).call(this, ...((post)=>[{post},post,'+(paper.includes(id)?'{merge:true}':'typeof $argument==="undefined"?undefined:$argument')+'])(('+capture.toString()+')("'+id+'")));\n'
+  const bundled={}
+  for(const id of paper){
+    const url=tasks[id]
+    assert(url && (id==='wps'||url.startsWith('https://raw.githubusercontent.com/MaYIHEI/paperclip/')),id)
+    const js=id==='wps'?read('apps/WPS/wps.js'):await upstream(url.slice('https://raw.githubusercontent.com/'.length))
+    bundled[id+'.js']=wrap(id,url,js)
+  }
   assert(src[7].includes('cmccNotify')&&src[6].includes('$notification.post')&&src[8].length>10000&&src[8].toLowerCase().includes('qdreader'),'source')
-  return {'Checkin.plugin':plugin,'Cookie.plugin':cookie,'summary.js':'('+summary.toString()+')('+JSON.stringify(names)+');\n','mobile.js':wrap('mobile','ZenMoFiShi / reall-1',src[7]),'smzdm.js':wrap('smzdm','Cat-zaizai / reall-1',src[6]),'qd.js':wrap('qd','Yuheng0101',src[8])}
+  return {...bundled,'Checkin.plugin':plugin,'Cookie.plugin':cookie,'summary.js':'('+summary.toString()+')('+JSON.stringify(names)+');\n','mobile.js':wrap('mobile','ZenMoFiShi / reall-1',src[7]),'smzdm.js':wrap('smzdm','Cat-zaizai / reall-1',src[6]),'qd.js':wrap('qd','Yuheng0101',src[8])}
 }
 
 function test(files) {
   const store={}, posted=[]
   const db={write(v,k){store[k]=v;return true},read(k){return store[k]}}
-  for(const key of ['qd','mobile','smzdm']){
-    const prefix=files[key+'.js'].split('})("'+key+'");\n')[0]+'})("'+key+'");\n'
-    const original={post(){throw Error('unexpected popup')}}
-    const input=key==='mobile'?{merge:true}:key==='qd'?'[true,false,false,false,false,false,false,true]':'[true]'
-    const arg=Function('$argument','$notification','$persistentStore',prefix+'return $argument')(input,original,db)
-    if(key==='qd'&&JSON.parse(arg).length!==7)throw Error('wrong options')
-    original.post(key,'签到成功','奖励 10')
-    original.post(key,'额外奖励','积分 5')
+  if(Object.keys(files).length!==15||files['Checkin.plugin'].includes('{merge}'))throw Error('merge switch remains')
+  for(const file of Object.keys(files).filter(f=>f.endsWith('.js')&&f!=='summary.js')){
+    const key=file.slice(0,-3)
+    const js=files[file]
+    const probe=js.slice(0,js.indexOf('\n',js.indexOf(';(function'))+1)+'$notification.post("'+key+'","签到成功","奖励 10");$notify("额外奖励","积分 5");'+js.slice(js.lastIndexOf('\n}).call(this'))
+    const api=Object.freeze({post(){throw Error('unexpected popup')}})
+    for(const target of [db,{write(){return false}}])Function('$notification','$persistentStore',probe)(api,target)
   }
+  delete store.daily_wps_notice
   store.wps_detail=JSON.stringify({t:Date.now(),text:'WPS 福利明细'})
   Function('$argument','$notification','$persistentStore','$done',files['summary.js'])({qd:true,mobile:true,wps:true,smzdm:false},{post(...args){posted.push(args)}},db,()=>{})
   if(posted.length!==1||posted[0].length!==3||!['qd','mobile','WPS 福利明细','奖励 10','积分 5'].every(x=>posted[0][2].includes(x))||posted[0][2].includes('smzdm'))throw Error('summary test failed')
@@ -156,7 +170,7 @@ const src=await Promise.all([
   upstream(paper+'paperclip-checkin/paperclip-checkin.lpx'),
   read('apps/SMZDM/smzdm_loon.js'),read('apps/CMCC/cmcc_sign.js'),upstream(qd+'qdreader.js')
 ])
-const files=build(src)
+const files=await build(src)
 test(files)
 for(const [name,body] of Object.entries(files)){
   if(name.endsWith('.js'))execFileSync(process.execPath,['--check','-'],{input:body})
