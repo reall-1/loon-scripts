@@ -3,14 +3,15 @@
     const lines=[],now=new Date()
     const day=t=>new Date(t).toDateString()
     for(const [key,label] of Object.entries(names)){
-      if($argument[key]!==true&&$argument[key]!=='true')continue
+      if(!/^(true|1)$/i.test(String($argument[key])))continue
       const local=['qd','mobile','smzdm'].includes(key)
       const notice=local?get('daily_'+key+'_notice'):null
-      const fresh=notice?.text?.trim()?notice:null
-      const state=fresh?null:get(key+'_status')
-      let detail=fresh||get(key+'_detail')
+      const state=get(key+'_status')
+      let detail=get(key+'_detail')
+      const fresh=notice?.text?.trim()&&notice.t>=Math.max(state?.t||0,detail?.t||0)?notice:null
       if(state&&detail&&detail.prev&&detail.r>state.t)detail=detail.prev
       if(state&&detail&&Math.abs(state.t-detail.t)>600000)detail=null
+      if(fresh)detail=fresh
       const time=detail?.t||state?.t
       const stamp=time&&day(time)!==day(now)?'（'+new Date(time).toLocaleDateString()+'）':''
       const body=detail?.text||[state?.msg,state?.asset].filter(Boolean).join('\n')||(state?.s==='none'?'未配置账号':'暂无记录')

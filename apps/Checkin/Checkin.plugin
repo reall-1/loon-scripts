@@ -1,14 +1,13 @@
 #!name=每日签到合集
 #!icon=https://raw.githubusercontent.com/MaYIHEI/pin/refs/heads/main/app/paperclip-checkin.png
 #!author=reall-1
-#!desc=每天一条汇总通知，保留原签到明细。启用前停用同名独立任务。
+#!desc=v2.0 强制静默签到，每天一条汇总通知，保留原签到明细。启用前停用同名独立任务。
 # MaYIHEI https://github.com/MaYIHEI/paperclip
 # Yuheng0101 https://github.com/Yuheng0101/X/tree/main/Tasks/QDReader
 # ZenMoFiShi https://github.com/ZenMoFiShi/Qx · Cat-zaizai https://github.com/Cat-zaizai/ZaiZaiCat-Checkin
 # reall-1 https://github.com/reall-1/loon-scripts
 
 [Argument]
-merge = switch,true,tag=【统一通知】每天一条汇总,desc=打开后各脚本不再单独弹通知，到汇总时间发一条汇总；关闭则各自通知
 summary_cron = input,"30 11 * * *",type=string,tag=【统一通知】汇总时间,desc=cron 写法「分 时 * * *」：默认 30 11 * * * 是每天 11:30，改成 0 21 * * * 就是每天 21:00。建议不早于 10:30，那时大部分脚本已签完；写错了汇总不会运行，签到不受影响
 tuhu = switch,true,tag=【途虎养车】签到
 qqmusic = switch,true,tag=【QQ 音乐】签到与任务
@@ -35,18 +34,18 @@ smzdm = switch,false,tag=【什么值得买】签到
 SM_CRONEXP=input,"15 8 * * *",tag=【什么值得买】CRONEXP, desc=执行时间，默认每天 08:15。
 
 [Script]
-cron "17 7 * * *" then script("https://raw.githubusercontent.com/MaYIHEI/paperclip/refs/heads/main/miniprogram/tuhu/tuhu.js", {${merge}}) with tag="途虎养车签到", img_url="https://raw.githubusercontent.com/MaYIHEI/pin/refs/heads/main/app/tuhu.png", enable=${tuhu}
-cron "30 7 * * *" then script("https://raw.githubusercontent.com/MaYIHEI/paperclip/refs/heads/main/app/qqmusic/qqmusic.js", {${merge}}) with tag="QQ 音乐每日任务", img_url="https://raw.githubusercontent.com/MaYIHEI/pin/refs/heads/main/app/qqmusic.png", enable=${qqmusic}
-cron "* 9-10 * * *" then script("https://raw.githubusercontent.com/MaYIHEI/paperclip/refs/heads/main/app/qqmusic/qqmusic.js", {${merge}}) with tag="QQ 音乐定时金币", img_url="https://raw.githubusercontent.com/MaYIHEI/pin/refs/heads/main/app/qqmusic.png", enable=${qqmusic}
-cron "5 0,8,12,16,20,22 * * *" then script("https://raw.githubusercontent.com/MaYIHEI/paperclip/refs/heads/main/app/qqmusic/qqmusic.js", {${merge}}) with tag="QQ 音乐红包雨", img_url="https://raw.githubusercontent.com/MaYIHEI/pin/refs/heads/main/app/qqmusic.png", enable=${qqmusic}
-cron "15 8 * * *" then script("https://raw.githubusercontent.com/MaYIHEI/paperclip/refs/heads/main/app/mishop/mishop.js", {${merge}}) with tag="小米商城签到", img_url="https://raw.githubusercontent.com/MaYIHEI/pin/refs/heads/main/app/mishop.png", enable=${mishop}
-cron "20 8 * * *" then script("https://raw.githubusercontent.com/MaYIHEI/paperclip/refs/heads/main/app/heybox/heybox.js", {${merge}}) with tag="小黑盒签到", img_url="https://raw.githubusercontent.com/MaYIHEI/pin/refs/heads/main/app/heybox.png", enable=${heybox}
-cron "37 8 * * *" then script("https://raw.githubusercontent.com/MaYIHEI/paperclip/refs/heads/main/app/newmixc/newmixc.js", {${merge}}) with tag="一点万象签到", img_url="https://raw.githubusercontent.com/MaYIHEI/pin/refs/heads/main/app/newmixc.png", enable=${newmixc}
-cron "40 8 * * *" then script("https://raw.githubusercontent.com/MaYIHEI/paperclip/refs/heads/main/app/pinduoduo/pinduoduo.js", {${merge}}) with tag="拼多多签到", img_url="https://raw.githubusercontent.com/MaYIHEI/pin/refs/heads/main/app/pinduoduo.png", enable=${pinduoduo}
-cron "0 9 * * *" then script("https://raw.githubusercontent.com/MaYIHEI/paperclip/refs/heads/main/app/agentrouter/agentrouter.js", {${merge}}) with tag="AgentRouter 签到", img_url="https://raw.githubusercontent.com/MaYIHEI/paperclip/refs/heads/main/app/agentrouter/icon.png", timeout=300, enable=${agentrouter}
-cron "20 9 * * *" then script("https://raw.githubusercontent.com/MaYIHEI/paperclip/refs/heads/main/app/wanda/wanda.js", {${merge}}) with tag="万达电影签到", img_url="https://raw.githubusercontent.com/MaYIHEI/pin/refs/heads/main/app/wanda.png", enable=${wanda}
-cron "0 10 * * *" then script("https://raw.githubusercontent.com/reall-1/loon-scripts/main/apps/WPS/wps.js", {${merge}}) with tag="WPS 签到与福利（修复版）", img_url="https://raw.githubusercontent.com/MaYIHEI/pin/refs/heads/main/app/wps.png", timeout=300, enable=${wps}
-cron ${schedule} then script("https://raw.githubusercontent.com/reall-1/loon-scripts/main/apps/Checkin/mobile.js", {${merge}}) with timeout=120, tag="中国移动签到", enable=${mobile}
-cron {CRONEXP} script-path=https://raw.githubusercontent.com/reall-1/loon-scripts/main/apps/Checkin/qd.js, timeout={TIMEOUT}, tag=起点读书自动签到, enable={qd}, argument=[{QDREADER_DEBUG},{QDREADER_ADV_JOB_ENABLE},{QDREADER_EXTRA_ADV_JOB_ENABLE},{QDREADER_LOTTERY_ENABLE},{QDREADER_WEEKLY_EXCHANGE_ENABLE},{QDREADER_CHAPTER_CARD_ENABLE},{QDREADER_MESSAGE_BOX_ENABLE},{merge}]
-cron {SM_CRONEXP} script-path=https://raw.githubusercontent.com/reall-1/loon-scripts/main/apps/Checkin/smzdm.js, timeout=300, tag=什么值得买签到, enable={smzdm}, argument=[{merge}]
-cron ${summary_cron} then script("https://raw.githubusercontent.com/reall-1/loon-scripts/main/apps/Checkin/summary.js", {${qd}, ${tuhu}, ${qqmusic}, ${mobile}, ${mishop}, ${smzdm}, ${heybox}, ${newmixc}, ${pinduoduo}, ${agentrouter}, ${wanda}, ${wps}}) with tag="每日签到合集", timeout=15, enable=${merge}
+cron "17 7 * * *" then script("https://raw.githubusercontent.com/reall-1/loon-scripts/refs/heads/main/apps/Checkin/tuhu.js") with tag="途虎养车签到", img_url="https://raw.githubusercontent.com/MaYIHEI/pin/refs/heads/main/app/tuhu.png", enable=${tuhu}
+cron "30 7 * * *" then script("https://raw.githubusercontent.com/reall-1/loon-scripts/refs/heads/main/apps/Checkin/qqmusic.js") with tag="QQ 音乐每日任务", img_url="https://raw.githubusercontent.com/MaYIHEI/pin/refs/heads/main/app/qqmusic.png", enable=${qqmusic}
+cron "* 9-10 * * *" then script("https://raw.githubusercontent.com/reall-1/loon-scripts/refs/heads/main/apps/Checkin/qqmusic.js") with tag="QQ 音乐定时金币", img_url="https://raw.githubusercontent.com/MaYIHEI/pin/refs/heads/main/app/qqmusic.png", enable=${qqmusic}
+cron "5 0,8,12,16,20,22 * * *" then script("https://raw.githubusercontent.com/reall-1/loon-scripts/refs/heads/main/apps/Checkin/qqmusic.js") with tag="QQ 音乐红包雨", img_url="https://raw.githubusercontent.com/MaYIHEI/pin/refs/heads/main/app/qqmusic.png", enable=${qqmusic}
+cron "15 8 * * *" then script("https://raw.githubusercontent.com/reall-1/loon-scripts/refs/heads/main/apps/Checkin/mishop.js") with tag="小米商城签到", img_url="https://raw.githubusercontent.com/MaYIHEI/pin/refs/heads/main/app/mishop.png", enable=${mishop}
+cron "20 8 * * *" then script("https://raw.githubusercontent.com/reall-1/loon-scripts/refs/heads/main/apps/Checkin/heybox.js") with tag="小黑盒签到", img_url="https://raw.githubusercontent.com/MaYIHEI/pin/refs/heads/main/app/heybox.png", enable=${heybox}
+cron "37 8 * * *" then script("https://raw.githubusercontent.com/reall-1/loon-scripts/refs/heads/main/apps/Checkin/newmixc.js") with tag="一点万象签到", img_url="https://raw.githubusercontent.com/MaYIHEI/pin/refs/heads/main/app/newmixc.png", enable=${newmixc}
+cron "40 8 * * *" then script("https://raw.githubusercontent.com/reall-1/loon-scripts/refs/heads/main/apps/Checkin/pinduoduo.js") with tag="拼多多签到", img_url="https://raw.githubusercontent.com/MaYIHEI/pin/refs/heads/main/app/pinduoduo.png", enable=${pinduoduo}
+cron "0 9 * * *" then script("https://raw.githubusercontent.com/reall-1/loon-scripts/refs/heads/main/apps/Checkin/agentrouter.js") with tag="AgentRouter 签到", img_url="https://raw.githubusercontent.com/MaYIHEI/paperclip/refs/heads/main/app/agentrouter/icon.png", timeout=300, enable=${agentrouter}
+cron "20 9 * * *" then script("https://raw.githubusercontent.com/reall-1/loon-scripts/refs/heads/main/apps/Checkin/wanda.js") with tag="万达电影签到", img_url="https://raw.githubusercontent.com/MaYIHEI/pin/refs/heads/main/app/wanda.png", enable=${wanda}
+cron "0 10 * * *" then script("https://raw.githubusercontent.com/reall-1/loon-scripts/refs/heads/main/apps/Checkin/wps.js") with tag="WPS 签到与福利（修复版）", img_url="https://raw.githubusercontent.com/MaYIHEI/pin/refs/heads/main/app/wps.png", timeout=300, enable=${wps}
+cron ${schedule} then script("https://raw.githubusercontent.com/reall-1/loon-scripts/refs/heads/main/apps/Checkin/mobile.js") with timeout=120, tag="中国移动签到", enable=${mobile}
+cron {CRONEXP} script-path=https://raw.githubusercontent.com/reall-1/loon-scripts/refs/heads/main/apps/Checkin/qd.js, timeout={TIMEOUT}, tag=起点读书自动签到, enable={qd}, argument=[{QDREADER_DEBUG},{QDREADER_ADV_JOB_ENABLE},{QDREADER_EXTRA_ADV_JOB_ENABLE},{QDREADER_LOTTERY_ENABLE},{QDREADER_WEEKLY_EXCHANGE_ENABLE},{QDREADER_CHAPTER_CARD_ENABLE},{QDREADER_MESSAGE_BOX_ENABLE}]
+cron {SM_CRONEXP} script-path=https://raw.githubusercontent.com/reall-1/loon-scripts/refs/heads/main/apps/Checkin/smzdm.js, timeout=300, tag=什么值得买签到, enable={smzdm}
+cron ${summary_cron} then script("https://raw.githubusercontent.com/reall-1/loon-scripts/refs/heads/main/apps/Checkin/summary.js", {${qd}, ${tuhu}, ${qqmusic}, ${mobile}, ${mishop}, ${smzdm}, ${heybox}, ${newmixc}, ${pinduoduo}, ${agentrouter}, ${wanda}, ${wps}}) with tag="每日签到合集", timeout=15

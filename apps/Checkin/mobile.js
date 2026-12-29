@@ -1,25 +1,5 @@
-// ZenMoFiShi / reall-1 · reall-1 仅合并通知，原脚本见 README.md
-;(function intercept(key) {
-    let merge=false
-    if(key==='mobile'){
-      merge=!!($argument && ($argument.merge===true||$argument.merge==='true'))
-    }else{
-      const value=$argument, parts=Array.isArray(value)?value.slice():String(value).replace(/^\s*\[|\]\s*$/g,'').split(',')
-      if(parts.length!==(key==='qd'?8:1))return
-      merge=/^(true|1)$/i.test(String(parts.pop()).replace(/["'\s]/g,''))
-      if(key==='qd')$argument=Array.isArray(value)?parts:'['+parts.join(',')+']'
-    }
-    if(!merge)return
-    const original=$notification.post, notices=[]
-    $notification.post=function(title,subtitle,body){
-      const message=[title,subtitle,body].filter(Boolean).join('\n')
-      notices.push(message)
-      try {
-        if($persistentStore.write(JSON.stringify({t:Date.now(),text:notices.join('\n\n')}),'daily_'+key+'_notice')!==false)return
-      } catch (_) {}
-      return original.apply($notification,arguments)
-    }
-  })("mobile");
+// ZenMoFiShi / reall-1 · reall-1 静默定时任务
+;(function($notification,$notify,$argument){
 // Loon port of https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/cmcc_sign.js?v=1.0.1
 // @Author TG@ZenMoFiShi
 function cmFetch(options) {
@@ -910,3 +890,19 @@ if (typeof $request === "undefined" && typeof $response === "undefined") {
     try { cmccRewrite(); } catch (e) { cmccLog("CK 捕获失败：" + cmccError(e)); }
     $done({});
 }
+
+}).call(this, ...((post)=>[{post},post,typeof $argument==="undefined"?undefined:$argument])((function capture(key) {
+    const notices=[]
+    function post(title,subtitle,body){
+      const text=[title,subtitle,body].filter(Boolean).join('\n')
+      if(!text)return
+      notices.push(text)
+      try{
+        if($persistentStore.write(JSON.stringify({t:Date.now(),text:notices.join('\n\n')}),'daily_'+key+'_notice')!==false)return
+      }catch(_){}
+      console.log('签到汇总保存失败 '+key)
+    }
+    try{$notification.post=post}catch(_){}
+    try{if(typeof $notify==='function')$notify=post}catch(_){}
+    return post
+  })("mobile")));
