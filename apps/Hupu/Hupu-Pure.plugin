@@ -1,10 +1,10 @@
-#!name=虎扑去广告 v1.0.6
-#!version=1.0.6
-#!desc=【v1.0.6】隐藏首页顶部「视频」「综合」，保留热榜和综合体育。过滤首页推荐流「AI 工坊」游戏帖，保留普通帖子。移除虎扑开屏/插屏广告、激励免广告弹窗、信息流广告位；清理「我的」页广告卡、推广九宫格与「评分插眼/播客订阅」入口；删除所有专区顶部运营横幅、新闻流「AI工坊」伪装帖、比赛详情页的「比赛预测/情报/指数/游戏」tab；首页赛程下方游戏运营位（球星卡/皮卡丘）与各频道游戏推广入口（电竞工坊/冠军经理/足球游戏/AI工坊/NBA游戏），并将「主队」调到「数据/积分榜」之前；以及搜索栏「大家都在搜」提示词与搜索页影视榜/游戏榜等榜单，清理搜索热词、话题榜、广告配置及虎扑专属 UC 广告位。已剔除对界面无效的会员卡规则。
+#!name=虎扑去广告 v1.0.7
+#!version=1.0.7
+#!desc=【v1.0.7】尝试隐藏热榜顶部话题榜卡片，保留热帖榜。隐藏首页顶部「视频」「综合」，保留热榜和综合体育。过滤首页推荐流「AI 工坊」游戏帖，保留普通帖子。移除虎扑开屏/插屏广告、激励免广告弹窗、信息流广告位；清理「我的」页广告卡、推广九宫格与「评分插眼/播客订阅」入口；删除所有专区顶部运营横幅、新闻流「AI工坊」伪装帖、比赛详情页的「比赛预测/情报/指数/游戏」tab；首页赛程下方游戏运营位（球星卡/皮卡丘）与各频道游戏推广入口（电竞工坊/冠军经理/足球游戏/AI工坊/NBA游戏），并将「主队」调到「数据/积分榜」之前；以及搜索栏「大家都在搜」提示词与搜索页影视榜/游戏榜等榜单，清理搜索热词、话题榜、广告配置及虎扑专属 UC 广告位。已剔除对界面无效的会员卡规则。
 #!author=LHC
 #!icon=https://raw.githubusercontent.com/luestr/IconResource/main/App_icon/120px/HUPU.png
 #!category=去广告
-#!date=2026-12-29 · v1.0.6
+#!date=2026-12-29 · v1.0.7
 
 # Source: https://github.com/Masamisuki/Tool/blob/main/Sgmodule/虎扑去广告.sgmodule
 [Rewrite]
@@ -51,12 +51,12 @@ response if ${url} ~= /^https?:\/\/partner\.uc\.cn\/(?:[^\/?#]+\/)*mediations(?:
 
 # 搜索提示、热词及话题榜，保留首页热榜
 response if ${url} ~= /^https?:\/\/games\.mobileapi\.hupu\.com\/(?:[^\/?#]+\/)*search\/v\d+(?:\.\d+)*\/(?:hintkeylist|hotkeylist)(?:\/|\?|$)/ then response.json.jq(`. as $original | try (if (.result? | type) == "object" then .result |= ((if (.list? | type) == "array" then .list = [] else . end) | del(.banner)) else . end) catch $original`)
-response if ${url} ~= /^https?:\/\/bbs\.mobileapi\.hupu\.com\/(?:[^\/?#]+\/)*tag\/v\d+(?:\.\d+)*\/heatTag\?(?:[^&]*&)*scene=(?:SEARCH|HASH_TAG_RANK)(?:&|$)/ then response.json.jq(`. as $original | try (if (.data.content? | type) == "array" then .data |= (.content = [] | .totalElements = 0 | .totalPage = 0 | del(.heatTagResource)) else . end) catch $original`)
+response if ${url} ~= /^https?:\/\/bbs\.mobileapi\.hupu\.com\/(?:[^\/?#]+\/)*tag\/v\d+(?:\.\d+)*\/heatTag\/?\?(?:[^&]*&)*scene=(?:SEARCH|HASH_TAG_RANK|HOT_RANK|HOT_LIST|HOME_HOT_RANK)(?:&|$)/ then response.json.jq(`. as $original | try (if (.data.content? | type) == "array" then .data |= (.content = [] | .totalElements = 0 | .totalPage = 0 | del(.heatTagResource)) else . end) catch $original`)
 
 # 搜索页榜单（影视榜/游戏榜/动漫榜等）：清空全部 ratingItems
 response if ${url} ~= /^https?:\/\/bbs\.mobileapi\.hupu\.com\/.*\/bbsrankapi\/bff\/v1\/rating\/list/ then response.json.jq(`.data.ratingItems = []`)
 
-response if ${url} ~= /^https?:\/\/games\.mobileapi\.hupu\.com\/.*\/buffer\/hotList/ then response.json.jq(`if (.result.data | type) == "array" then ((try (.result.data |= map(select(.type != "aigameforge" and (.data.type // "") != "aigameforge" and ((.xid // "") | startswith("aigameforge") | not)))) catch null) // .) else . end`)
+response if ${url} ~= /^https?:\/\/games\.mobileapi\.hupu\.com\/.*\/buffer\/hotList/ then response.json.jq(`. as $orig | try (if (.result.data? | type) == "array" then .result.data |= map(select(if type != "object" then true else ([.type,.code,.data.type?,.data.code?] | map(strings | ascii_downcase | gsub("[-_]";"")) | any(. == "aigameforge" or . == "hashtagrank" or . == "heattag" or . == "heattagrank" or . == "topicrank" or . == "hottopicrank")) as $blocked | ((($blocked or ((.xid? | tostring) | startswith("aigameforge")) or ((.tid? == null and (try .data.tid catch null) == null) and ([.title,.name,.data.title?,.data.name?] | index("话题榜") != null) and ([.list,.items,.data,.data.list?,.data.items?,.data.content?,.data.tags?] | any(type == "array")))) | not)) end)) else . end) catch $orig`)
 
 [Script]
 http-response ^https://games\.mobileapi\.hupu\.com/3/[0-9.]+/bpldeviceapi/device/v1/nav/detail(?:\?|$) requires-body=true, script-path=https://raw.githubusercontent.com/reall-1/loon-scripts/main/apps/Hupu/Hupu-TopNav.js?v=105, tag=HupuTopNav
