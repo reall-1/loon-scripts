@@ -60,7 +60,7 @@ jobs:
           if [[ '${{ steps.wps.outcome }}' == success ]]; then git add apps/WPS/wps.js; fi
           if [[ '${{ steps.bundle.outcome }}' == success ]]; then
             git add apps/CMCC/{cmcc_sign.js,cmcc-sign-config.plugin} apps/SMZDM/{smzdm_loon.js,smzdm_loon.plugin,sync-smzdm.json}
-            git add apps/Checkin/{Checkin.plugin,Cookie.plugin,summary.js,mobile.js,smzdm.js,qd.js}
+            git add apps/Checkin/{Checkin.plugin,Cookie.plugin,*.js}
           fi
           if git diff --cached --quiet; then exit 0; fi
           git config user.name 'github-actions[bot]'
