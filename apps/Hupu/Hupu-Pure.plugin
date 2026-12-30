@@ -1,10 +1,10 @@
-#!name=虎扑去广告 v1.0.8
-#!version=1.0.8
-#!desc=【v1.0.8】增强首页顶栏过滤，兼容缺少热榜或部分字段的列表。尝试隐藏热榜顶部话题榜卡片，保留热帖榜。隐藏首页顶部「视频」「综合」，保留热榜和综合体育。过滤首页推荐流「AI 工坊」游戏帖，保留普通帖子。移除虎扑开屏/插屏广告、激励免广告弹窗、信息流广告位；清理「我的」页广告卡、推广九宫格与「评分插眼/播客订阅」入口；删除所有专区顶部运营横幅、新闻流「AI工坊」伪装帖、比赛详情页的「比赛预测/情报/指数/游戏」tab；首页赛程下方游戏运营位（球星卡/皮卡丘）与各频道游戏推广入口（电竞工坊/冠军经理/足球游戏/AI工坊/NBA游戏），并将「主队」调到「数据/积分榜」之前；以及搜索栏「大家都在搜」提示词与搜索页影视榜/游戏榜等榜单，清理搜索热词、话题榜、广告配置及虎扑专属 UC 广告位。已剔除对界面无效的会员卡规则。
+#!name=虎扑去广告 v1.0.9
+#!version=1.0.9
+#!desc=【v1.0.9】修正首页「综合」因多个名称字段不一致而漏过滤的问题。尝试隐藏热榜顶部话题榜卡片，保留热帖榜。隐藏首页顶部「视频」「综合」，保留热榜和综合体育。过滤首页推荐流「AI 工坊」游戏帖，保留普通帖子。移除虎扑开屏/插屏广告、激励免广告弹窗、信息流广告位；清理「我的」页广告卡、推广九宫格与「评分插眼/播客订阅」入口；删除所有专区顶部运营横幅、新闻流「AI工坊」伪装帖、比赛详情页的「比赛预测/情报/指数/游戏」tab；首页赛程下方游戏运营位（球星卡/皮卡丘）与各频道游戏推广入口（电竞工坊/冠军经理/足球游戏/AI工坊/NBA游戏），并将「主队」调到「数据/积分榜」之前；以及搜索栏「大家都在搜」提示词与搜索页影视榜/游戏榜等榜单，清理搜索热词、话题榜、广告配置及虎扑专属 UC 广告位。已剔除对界面无效的会员卡规则。
 #!author=LHC
 #!icon=https://raw.githubusercontent.com/luestr/IconResource/main/App_icon/120px/HUPU.png
 #!category=去广告
-#!date=2026-12-30 · v1.0.8
+#!date=2026-12-30 · v1.0.9
 
 # Source: https://github.com/Masamisuki/Tool/blob/main/Sgmodule/虎扑去广告.sgmodule
 [Rewrite]
@@ -59,7 +59,7 @@ response if ${url} ~= /^https?:\/\/bbs\.mobileapi\.hupu\.com\/.*\/bbsrankapi\/bf
 response if ${url} ~= /^https?:\/\/games\.mobileapi\.hupu\.com\/.*\/buffer\/hotList/ then response.json.jq(`. as $orig | try (if (.result.data? | type) == "array" then .result.data |= map(select(if type != "object" then true else ([.type,.code,.data.type?,.data.code?] | map(strings | ascii_downcase | gsub("[-_]";"")) | any(. == "aigameforge" or . == "hashtagrank" or . == "heattag" or . == "heattagrank" or . == "topicrank" or . == "hottopicrank")) as $blocked | ((($blocked or ((.xid? | tostring) | startswith("aigameforge")) or ((.tid? == null and (try .data.tid catch null) == null) and ([.title,.name,.data.title?,.data.name?] | index("话题榜") != null) and ([.list,.items,.data,.data.list?,.data.items?,.data.content?,.data.tags?] | any(type == "array")))) | not)) end)) else . end) catch $orig`)
 
 [Script]
-http-response ^https://games\.mobileapi\.hupu\.com/[0-9]+/[0-9.]+/bpldeviceapi/device/v[0-9]+/nav/detail/?(?:\?|$) requires-body=true, script-path=https://raw.githubusercontent.com/reall-1/loon-scripts/main/apps/Hupu/Hupu-TopNav.js?v=108, tag=HupuTopNav
+http-response ^https://games\.mobileapi\.hupu\.com/[0-9]+/[0-9.]+/bpldeviceapi/device/v[0-9]+/nav/detail/?(?:\?|$) requires-body=true, script-path=https://raw.githubusercontent.com/reall-1/loon-scripts/main/apps/Hupu/Hupu-TopNav.js?v=109, tag=HupuTopNav
 
 [Rule]
 DOMAIN,goblin.hupu.com,DIRECT
