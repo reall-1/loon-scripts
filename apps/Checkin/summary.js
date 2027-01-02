@@ -4,7 +4,7 @@
     const day=t=>new Date(t).toDateString()
     for(const [key,label] of Object.entries(names)){
       if(!/^(true|1)$/i.test(String($argument[key])))continue
-      const local=['qd','mobile','smzdm'].includes(key)
+      const local=key==='qd'
       const notice=local?get('daily_'+key+'_notice'):null
       const state=get(key+'_status')
       let detail=get(key+'_detail')
@@ -21,4 +21,4 @@
     console.log('每日签到合集\n'+text)
     $notification.post('每日签到合集',lines.length+' 项签到结果',text)
     $done()
-  })({"qd":"起点读书","tuhu":"途虎养车","qqmusic":"QQ 音乐","mobile":"中国移动","mishop":"小米商城","smzdm":"什么值得买","heybox":"小黑盒","newmixc":"一点万象","pinduoduo":"拼多多","agentrouter":"AgentRouter","wanda":"万达电影","wps":"WPS"});
+  })({"qd":"起点读书","qqmusic":"QQ 音乐","heybox":"小黑盒","newmixc":"一点万象","pinduoduo":"拼多多","wps":"WPS"});

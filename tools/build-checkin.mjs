@@ -3,26 +3,24 @@ import {execFileSync} from 'node:child_process'
 
 async function build(src) {
   const base = 'https://raw.githubusercontent.com/reall-1/loon-scripts/main/apps/Checkin/'
-  const [mobile,wps,sm,qd,cookies,check] = src.slice(0,6).map(x=>x.replace(/\r/g,'').split('\n'))
-  const names = {qd:'起点读书',tuhu:'途虎养车',qqmusic:'QQ 音乐',mobile:'中国移动',mishop:'小米商城',smzdm:'什么值得买',heybox:'小黑盒',newmixc:'一点万象',pinduoduo:'拼多多',agentrouter:'AgentRouter',wanda:'万达电影',wps:'WPS'}
+  const [wps,qd,cookies,check] = src.slice(0,4).map(x=>x.replace(/\r/g,'').split('\n'))
+  const names = {"qd":"起点读书","qqmusic":"QQ 音乐","heybox":"小黑盒","newmixc":"一点万象","pinduoduo":"拼多多","wps":"WPS"}
   const ids = Object.keys(names)
-  const paper = ids.filter(x=>!['mobile','smzdm','qd'].includes(x))
+  const paper = ids.filter(x=>x!=='qd')
   const assert = (x,msg)=>{if(!x)throw Error(msg)}
   const one = (lines,pattern)=>{const hits=lines.filter(l=>pattern.test(l));assert(hits.length===1,String(pattern));return hits[0]}
   const toggle = (id,on=true)=>id+' = switch,'+on+',tag=【'+names[id]+'】签到'
   const header = (title,desc)=>['#!name='+title,'#!author=reall-1','#!desc='+desc,
     '# MaYIHEI https://github.com/MaYIHEI/paperclip',
     '# Yuheng0101 https://github.com/Yuheng0101/X/tree/main/Tasks/QDReader',
-    '# ZenMoFiShi https://github.com/ZenMoFiShi/Qx · Cat-zaizai https://github.com/Cat-zaizai/ZaiZaiCat-Checkin',
     '# reall-1 https://github.com/reall-1/loon-scripts','', '[Argument]']
-  const args=header('每日签到合集','v2.0 强制静默签到，每天一条汇总通知，保留原签到明细。启用前停用同名独立任务。')
+  const args=header('每日签到合集','v2.1 强制静默签到，每天一条汇总通知，保留原签到明细。启用前停用同名独立任务。')
   args.splice(1,0,one(check,/^#!icon=https:\/\//))
   args.push(one(check,/^summary_cron\s*=/))
   for(const id of paper) args.push(one(check,new RegExp('^'+id+'\\s*=')))
   const option=(l,id)=>l.replace('tag=','tag=【'+names[id]+'】')
-  args.push(toggle('mobile'),option(one(mobile,/^schedule\s*=/),'mobile'),toggle('qd'))
+  args.push(toggle('qd'))
   for(const l of qd.filter(l=>/^(CRONEXP|TIMEOUT|QDREADER_\w+)=/.test(l))) args.push(option(l,'qd'))
-  args.push(toggle('smzdm',false),option(one(sm,/^CRONEXP=/),'smzdm').replace(/^CRONEXP/,'SM_CRONEXP'))
   const selected=(l,id)=>l.includes('/main/app/'+id+'/')||l.includes('/main/miniprogram/'+id+'/')
   const cron=[]
   for(const id of paper.filter(x=>x!=='wps')){
@@ -32,14 +30,12 @@ async function build(src) {
   }
   const addMerge=l=>l.replace('") with','", {$'+'{merge}}) with')
   cron.push(addMerge(one(wps,/^cron /))+', enable=$'+'{wps}')
-  cron.push(addMerge(one(mobile,/^cron /).replace(/https:[^"]+/,base+'mobile.js'))+', enable=$'+'{mobile}')
   cron.push(one(qd,/^cron /).replace(/script-path=[^,]+/,'script-path='+base+'qd.js').replace('argument=[','enable={qd}, argument=[').replace(/\]$/,',{merge}]'))
-  cron.push(one(sm,/^cron /).replace('{CRONEXP}','{SM_CRONEXP}').replace(/script-path=[^,]+/,'script-path='+base+'smzdm.js')+', enable={smzdm}, argument=[{merge}]')
   cron.push('cron $'+'{summary_cron} then script("'+base+'summary.js", {'+ids.map(id=>'$'+'{'+id+'}').join(', ')+'}) with tag="每日签到合集", timeout=15')
   const ca=header('每日 Cookie 合集','按需开启登录信息获取，完成后可停用本插件。无定时任务。').filter(l=>l!=='[Argument]')
   ca.splice(1,0,one(cookies,/^#!icon=https:\/\//))
   const rules=[],hosts=new Set()
-  for(const id of paper.filter(x=>x!=='agentrouter')){
+  for(const id of paper){
     const lines=cookies.filter(l=>/^(request|response) /.test(l)&&selected(l,id))
     assert(lines.length>0,id+' cookie')
     for(const line of lines){
@@ -49,10 +45,8 @@ async function build(src) {
       rules.push(line)
     }
   }
-  rules.push(...mobile.filter(l=>/^(request|response) /.test(l)).map(l=>l.replace('with enable=${capture}, ', 'with ')),
-    one(qd,/^http-response /).split(', enable=')[0],
-    one(sm,/^http-request /).split(', enable=')[0])
-  for(const lines of [mobile,sm,qd])for(const h of one(lines,/^hostname\s*=/).split('=')[1].split(','))hosts.add(h.trim())
+  rules.push(one(qd,/^http-response /).split(', enable=')[0])
+  for(const lines of [qd])for(const h of one(lines,/^hostname\s*=/).split('=')[1].split(','))hosts.add(h.trim())
   const format=(a,b)=>[...a,'','[Script]',...b,''].join('\n').replace(/\?v=[0-9a-f]+(?=[",])/g,'')
   const tasks={}
   const quiet=cron.map(line=>{
@@ -95,7 +89,7 @@ async function build(src) {
     const day=t=>new Date(t).toDateString()
     for(const [key,label] of Object.entries(names)){
       if(!/^(true|1)$/i.test(String($argument[key])))continue
-      const local=['qd','mobile','smzdm'].includes(key)
+      const local=key==='qd'
       const notice=local?get('daily_'+key+'_notice'):null
       const state=get(key+'_status')
       let detail=get(key+'_detail')
@@ -121,14 +115,14 @@ async function build(src) {
     const js=id==='wps'?read('apps/WPS/wps.js'):await upstream(url.slice('https://raw.githubusercontent.com/'.length))
     bundled[id+'.js']=wrap(id,url,js)
   }
-  assert(src[7].includes('cmccNotify')&&src[6].includes('$notification.post')&&src[8].length>10000&&src[8].toLowerCase().includes('qdreader'),'source')
-  return {...bundled,'Checkin.plugin':plugin,'Cookie.plugin':cookie,'summary.js':'('+summary.toString()+')('+JSON.stringify(names)+');\n','mobile.js':wrap('mobile','ZenMoFiShi / reall-1',src[7]),'smzdm.js':wrap('smzdm','Cat-zaizai / reall-1',src[6]),'qd.js':wrap('qd','Yuheng0101',src[8])}
+  assert(src[4].length>10000&&src[4].toLowerCase().includes('qdreader'),'source')
+  return {...bundled,'Checkin.plugin':plugin,'Cookie.plugin':cookie,'summary.js':'('+summary.toString()+')('+JSON.stringify(names)+');\n','qd.js':wrap('qd','Yuheng0101',src[4])}
 }
 
 function test(files) {
   const store={}, posted=[]
   const db={write(v,k){store[k]=v;return true},read(k){return store[k]}}
-  if(Object.keys(files).length!==15||files['Checkin.plugin'].includes('{merge}'))throw Error('merge switch remains')
+  if(Object.keys(files).length!==9||files['Checkin.plugin'].includes('{merge}'))throw Error('merge switch remains')
   for(const file of Object.keys(files).filter(f=>f.endsWith('.js')&&f!=='summary.js')){
     const key=file.slice(0,-3)
     const js=files[file]
@@ -138,8 +132,8 @@ function test(files) {
   }
   delete store.daily_wps_notice
   store.wps_detail=JSON.stringify({t:Date.now(),text:'WPS 福利明细'})
-  Function('$argument','$notification','$persistentStore','$done',files['summary.js'])({qd:true,mobile:true,wps:true,smzdm:false},{post(...args){posted.push(args)}},db,()=>{})
-  if(posted.length!==1||posted[0].length!==3||!['qd','mobile','WPS 福利明细','奖励 10','积分 5'].every(x=>posted[0][2].includes(x))||posted[0][2].includes('smzdm'))throw Error('summary test failed')
+  Function('$argument','$notification','$persistentStore','$done',files['summary.js'])({qd:true,wps:true,heybox:false},{post(...args){posted.push(args)}},db,()=>{})
+  if(posted.length!==1||posted[0].length!==3||!['qd','WPS 福利明细','奖励 10','积分 5'].every(x=>posted[0][2].includes(x))||posted[0][2].includes('小黑盒'))throw Error('summary test failed')
 }
 
 async function upstream(path) {
@@ -164,11 +158,10 @@ const read=p=>readFileSync(p,'utf8')
 const paper='MaYIHEI/paperclip/main/loon/'
 const qd='Yuheng0101/X/main/Tasks/QDReader/'
 const src=await Promise.all([
-  read('apps/CMCC/cmcc-sign-config.plugin'),read('apps/WPS/WPS-Sign.plugin'),
-  read('apps/SMZDM/smzdm_loon.plugin'),upstream(qd+'profiles/qdreader.loon.plugin'),
+  read('apps/WPS/WPS-Sign.plugin'),upstream(qd+'profiles/qdreader.loon.plugin'),
   upstream(paper+'paperclip-cookie/paperclip-cookie.lpx'),
   upstream(paper+'paperclip-checkin/paperclip-checkin.lpx'),
-  read('apps/SMZDM/smzdm_loon.js'),read('apps/CMCC/cmcc_sign.js'),upstream(qd+'qdreader.js')
+  upstream(qd+'qdreader.js')
 ])
 const files=await build(src)
 test(files)
